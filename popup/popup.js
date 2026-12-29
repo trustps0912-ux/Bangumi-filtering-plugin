@@ -75,8 +75,7 @@
     ['navHidePeople', '人物'], ['navHideRakuen', '超展开'], ['navHideGroup', '小组'], ['navHideExplore', '探索']
   ];
   const FOOTER_ITEMS = [
-    ['footerHideAbout', '关于我们'], ['footerHideHelp', '获取帮助'],
-    ['footerHideRecommended', '特别推荐'], ['footerHideMore', '更多']
+    ['footerHideAll', '屏蔽页脚', '隐藏页面底部的整个 Bangumi 页脚区域。']
   ];
   const SUBJECT_QUICK = [
     ['hideReviews', '评论 / 长评'], ['hideDiscussion', '讨论版'], ['hideComments', '吐槽箱']
@@ -154,17 +153,50 @@
     return rules.channelHomeFields(type).map((field) => channelKey(type, field));
   }
 
+  function channelModeFlags(type, mode) {
+    if (mode === 'onlyCategories') return rules.channelHomeFields(type);
+    if (mode === 'onlyContent') return FILTER_FIELDS.map(([field]) => field);
+    return [];
+  }
+
   function updateChannelHomeMaster() {
-    const onlyCategories = Boolean(current[channelKey(activeChannel, 'onlyCategories')]);
-    const onlyContent = Boolean(current[channelKey(activeChannel, 'onlyContent')]);
-    // The two page modes are mutually exclusive. If old/synced data contains
-    // both keys, show neither as active; the content script also fails open.
-    const categoriesActive = onlyCategories && !onlyContent;
-    const contentActive = onlyContent && !onlyCategories;
+    const categoriesKey = channelKey(activeChannel, 'onlyCategories');
+    const contentKey = channelKey(activeChannel, 'onlyContent');
+    const categoriesFlagsOn = channelModeFlags(activeChannel, 'onlyCategories')
+      .every((field) => Boolean(current[channelKey(activeChannel, field)]));
+    const contentFlagsOn = channelModeFlags(activeChannel, 'onlyContent')
+      .every((field) => Boolean(current[channelKey(activeChannel, field)]));
+    const categoriesActive = Boolean(current[categoriesKey]) && !Boolean(current[contentKey]) && categoriesFlagsOn;
+    const contentActive = Boolean(current[contentKey]) && !Boolean(current[categoriesKey]) && contentFlagsOn;
     channelHomeMaster.classList.toggle('active', categoriesActive);
     channelHomeMaster.setAttribute('aria-pressed', String(categoriesActive));
     channelOnlyContent.classList.toggle('active', contentActive);
     channelOnlyContent.setAttribute('aria-pressed', String(contentActive));
+  }
+
+  function channelModePatch(type, mode, enabled) {
+    const otherMode = mode === 'onlyCategories' ? 'onlyContent' : 'onlyCategories';
+    const patch = {
+      [channelKey(type, mode)]: enabled,
+      [channelKey(type, otherMode)]: false
+    };
+    for (const field of channelModeFlags(type, mode)) patch[channelKey(type, field)] = enabled;
+    return patch;
+  }
+
+  function normalizeStoredChannelModes() {
+    for (const type of Object.keys(rules.channels)) {
+      const categoriesKey = channelKey(type, 'onlyCategories');
+      const contentKey = channelKey(type, 'onlyContent');
+      if (Boolean(current[categoriesKey]) && Boolean(current[contentKey])) {
+        current[categoriesKey] = false;
+        current[contentKey] = false;
+      } else if (current[categoriesKey]) {
+        for (const field of channelModeFlags(type, 'onlyCategories')) current[channelKey(type, field)] = true;
+      } else if (current[contentKey]) {
+        for (const field of channelModeFlags(type, 'onlyContent')) current[channelKey(type, field)] = true;
+      }
+    }
   }
 
   function renderChannel(type) {
@@ -409,7 +441,14 @@
     const button = event.target.closest('button[data-setting]');
     if (!button || button.disabled) return;
     const key = button.dataset.setting;
-    void save({ [key]: !Boolean(current[key]) });
+    const patch = { [key]: !Boolean(current[key]) };
+    const channelMatch = key.match(/^channel_(anime|book|music|game|real)_(.+)$/);
+    if (channelMatch) {
+      const [, type, field] = channelMatch;
+      if (channelModeFlags(type, 'onlyCategories').includes(field)) patch[channelKey(type, 'onlyCategories')] = false;
+      if (channelModeFlags(type, 'onlyContent').includes(field)) patch[channelKey(type, 'onlyContent')] = false;
+    }
+    void save(patch);
   });
 
   channelTypeInput.addEventListener('change', () => renderChannel(channelTypeInput.value));
@@ -418,18 +457,14 @@
 
   channelHomeMaster.addEventListener('click', () => {
     if (!current.enabled) return;
-    const key = channelKey(activeChannel, 'onlyCategories');
-    const otherKey = channelKey(activeChannel, 'onlyContent');
-    const active = Boolean(current[key]) && !Boolean(current[otherKey]);
-    void save(active ? { [key]: false } : { [key]: true, [otherKey]: false });
+    const active = channelHomeMaster.getAttribute('aria-pressed') === 'true';
+    void save(channelModePatch(activeChannel, 'onlyCategories', !active));
   });
 
   channelOnlyContent.addEventListener('click', () => {
     if (!current.enabled) return;
-    const key = channelKey(activeChannel, 'onlyContent');
-    const otherKey = channelKey(activeChannel, 'onlyCategories');
-    const active = Boolean(current[key]) && !Boolean(current[otherKey]);
-    void save(active ? { [key]: false } : { [key]: true, [otherKey]: false });
+    const active = channelOnlyContent.getAttribute('aria-pressed') === 'true';
+    void save(channelModePatch(activeChannel, 'onlyContent', !active));
   });
 
   document.querySelector('#homeMaster').addEventListener('click', (event) => {
@@ -459,6 +494,8 @@
 
   chrome.storage.sync.get(null).then((stored) => {
     Object.assign(current, defaults, stored || {});
+    if (!('footerHideAll' in (stored || {}))) current.footerHideAll = Boolean((stored || {}).footerHideAbout ?? defaults.footerHideAll);
+    normalizeStoredChannelModes();
     if (!Array.isArray(current.subjectLeftOrder)) current.subjectLeftOrder = [...defaults.subjectLeftOrder];
     if (!Array.isArray(current.subjectLeftPinned)) current.subjectLeftPinned = [...defaults.subjectLeftPinned];
     renderAll();

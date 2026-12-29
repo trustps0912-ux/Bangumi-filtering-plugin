@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.4');
+  assert.equal(packageJson.version, '0.2.5');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -83,9 +83,11 @@ test('all five channel heading vocabularies map to independent settings', () => 
   assert.deepEqual(Array.from(rules.channelHomeFields('book')), ['hideFeatured', 'hideLogs', 'hideFriends', 'hideLatest']);
 });
 
-test('homepage settings group sidebar modules and retire the unreliable yearbook-only toggle', () => {
+test('homepage yearbook remains hidden only through the all-controls clean preset, with no independent UI option', () => {
   const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
-  assert.equal(rules.homeSettingForHeading('2026社区年鉴'), null);
+  const source = read('src/content.js');
+  const popup = read('popup/popup.js');
+  assert.equal(rules.homeSettingForHeading('2026社区年鉴'), 'homeHideYearbook');
   assert.equal(rules.homeSettingForHeading('小组话题'), 'homeHideGroupTopics');
   assert.equal(rules.homeSettingForHeading('热门条目讨论'), 'homeHideHotDiscussions');
   assert.equal(rules.homeSettingForHeading('每日放送'), 'homeHideDailyBroadcast');
@@ -94,19 +96,33 @@ test('homepage settings group sidebar modules and retire the unreliable yearbook
   assert.equal(rules.homeSettingForHeading('Bangumi 超官方客户端'), 'homeHideOfficialClient');
   assert.ok(!rules.homeGroups.promotion.includes('homeHideYearbook'));
   assert.ok(rules.homeGroups.other.includes('homeHideDailyBroadcast'));
+  assert.match(source, /if \(rule\.key === 'homeHideYearbook'\) continue/);
+  assert.match(source, /const cleanPresetActive = cleanPresetKeys\.every/);
+  assert.match(source, /if \(cleanPresetActive\)/);
+  assert.doesNotMatch(source, /cleanPresetActive && settings\.homeHideYearbook/);
+  assert.match(source, /a\[href\*="wrapped\.bgmstat\.us"\]/);
+  assert.doesNotMatch(popup, /\['homeHideYearbook',/);
 });
 
-test('footer columns and six dock controls each have independent setting keys', () => {
+test('footer exposes one whole-footer switch while dock shortcuts remain independently controllable', () => {
   const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
-  assert.equal(rules.footerSettingForHeading('关于我们'), 'footerHideAbout');
-  assert.equal(rules.footerSettingForHeading('获取帮助'), 'footerHideHelp');
-  assert.equal(rules.footerSettingForHeading('特别推荐'), 'footerHideRecommended');
-  assert.equal(rules.footerSettingForHeading('更多'), 'footerHideMore');
+  const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
+  const popup = read('popup/popup.js');
+  const content = read('src/content.js');
+  assert.equal(defaults.footerHideAll, true);
+  const match = popup.match(/const FOOTER_ITEMS = \[(.*?)\];/s);
+  assert.ok(match);
+  assert.deepEqual([...match[1].matchAll(/\['([^']+)'/g)].map((item) => item[1]), ['footerHideAll']);
+  assert.match(content, /function applyFooterModules\(\)[\s\S]*?if \(!settings\.footerHideAll\) return/);
+  assert.match(content, /markHidden\(footerRoot, 'footer:all'\)/);
   assert.deepEqual(Array.from(rules.dockRules, (rule) => rule.key), [
     'dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon'
   ]);
   assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideTheme').text.test('个性化'), true);
   assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').text.test('个人面板'), true);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').href.test('/user/demo'), true);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').icon.test('/pic/user/l/123.jpg'), true);
+  assert.match(read('src/content.js'), /getAttribute\?\.\('src'\)/);
 });
 
 test('subject community labels map separately from personal collection controls', () => {
@@ -117,6 +133,10 @@ test('subject community labels map separately from personal collection controls'
   assert.equal(rules.subjectSettingForHeading('推荐本条目的目录'), 'hideSubjectCatalogs');
   assert.equal(rules.subjectSettingForHeading('谁读这本书?'), 'hideWhoWatching');
   assert.equal(rules.subjectSettingForHeading('谁看这部动画?'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看这部动画？'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看（12人）'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看（12人）'), 'hideWhoWatching');
   assert.equal(rules.subjectSettingForHeading('收藏盒'), null);
   assert.equal(rules.subjectSettingForHeading('我的评价'), null);
   assert.equal(rules.subjectSettingForHeading('我的完成度'), null);
@@ -262,7 +282,7 @@ test('home clean mode hides the full right column; individual modules remain ind
   assert.match(source, /section === sidebar/);
   assert.match(source, /allKnownRightSideHidden/);
   assert.match(source, /markHidden\(sidebar, 'home:right-sidebar-clean-mode'\)/);
-  assert.doesNotMatch(source, /\['homeHideYearbook', 'a\[href\*="wrapped\.bgmstat\.us"\]/);
+  assert.match(source, /if \(cleanPresetActive\)/);
   assert.match(source, /function findHomeActivityTabs/);
   assert.match(source, /function findHomeOtherActivity/);
   assert.match(source, /function findPublishColumn/);
@@ -390,6 +410,52 @@ test('status filter uses official API collection status identifiers per media ty
   const background = read('src/background.js');
   assert.match(background, /\/v0\/users\/\$\{encodeURIComponent\(username\)\}\/collections/);
   assert.match(background, /return \{ available: false, ids: \[\] \}/);
+});
+
+test('channel mode cards are identical and selecting either mode drives its matching lower controls', () => {
+  const html = read('popup/popup.html');
+  const css = read('popup/popup.css');
+  const popup = read('popup/popup.js');
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
+  const content = read('src/content.js');
+  const buttonClasses = [...html.matchAll(/<button id="channel(?:OnlyContent|HomeMaster)" class="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(buttonClasses.length, 2);
+  assert.equal(buttonClasses[0], buttonClasses[1]);
+  assert.match(css, /grid-template-rows: 68px/);
+  assert.match(css, /height: 68px/);
+  assert.match(popup, /function channelModeFlags\(type, mode\)/);
+  assert.match(popup, /function channelModePatch\(type, mode, enabled\)/);
+  assert.match(popup, /for \(const field of channelModeFlags\(type, mode\)\) patch\[channelKey\(type, field\)\] = enabled/);
+  assert.deepEqual(Array.from(rules.channelHomeFields('anime')), ['hideFeatured', 'hideLogs', 'hideFriends', 'hideLatest']);
+  for (const field of ['hideClassification', 'hideSource', 'hideType', 'hideTime', 'hideTags']) {
+    assert.equal(defaults[`channel_anime_${field}`], false);
+  }
+  assert.match(content, /if \(onlyCategories && !onlyContent[\s\S]*?markHidden\(leftColumn/);
+  assert.match(content, /else if \(onlyContent && !onlyCategories[\s\S]*?markHidden\(rightColumn/);
+});
+
+test('profile dock detection scans root controls, nested hrefs, alternate text and profile-shaped wrappers', () => {
+  const source = read('src/content.js');
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  assert.match(source, /if \(root\.matches\(interactiveSelector\) && root\.querySelectorAll\(interactiveSelector\)\.length === 0\) controls\.add\(root\)/);
+  assert.match(source, /node\.getAttribute\?\.\('data-href'\)/);
+  assert.match(source, /node\.getAttribute\?\.\('alt'\)/);
+  assert.match(source, /\[class\*="dock" i\]\[class\*="user" i\]/);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').href.test('/user/demo'), true);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').icon.test('/pic/user/l/123.jpg'), true);
+  assert.match(read('src/content.js'), /getAttribute\?\.\('src'\)/);
+});
+
+test('who-watches module hiding ignores harmless module buttons but still protects personal collection forms', () => {
+  const source = read('src/content.js');
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  assert.equal(rules.subjectSettingForHeading('谁在看'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看这部动画？'), 'hideWhoWatching');
+  assert.equal(rules.subjectSettingForHeading('谁在看（12人）'), 'hideWhoWatching');
+  assert.match(source, /const protectedPersonalControls = isSpecial[\s\S]*?section\.querySelector\(PERSONAL_CONTROL_ROOTS\)/);
+  assert.match(source, /if \(otherSpecialHeading \|\| length > 10000 \|\| protectedCollectionControls\) continue/);
+  assert.match(source, /markHidden\(section, `subject:\$\{settingKey\}`\)/);
 });
 
 test('user collection status parser accepts Bangumi paged response data', async () => {

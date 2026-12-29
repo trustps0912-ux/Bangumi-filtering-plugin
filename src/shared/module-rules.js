@@ -46,8 +46,7 @@
 
   const homeGroups = Object.freeze({
     community: Object.freeze(['homeHideGroupTopics', 'homeHideHotDiscussions']),
-    // The yearbook cannot be isolated reliably from every logged-in sidebar
-    // layout. It is intentionally no longer an independent toggle.
+    // Yearbook remains an implicit clean-home-only item; it is not exposed as a separate toggle.
     promotion: Object.freeze(['homeHideOfficialClient', 'homeHideSumomoBoard']),
     other: Object.freeze(['homeHideDailyBroadcast', 'homeHideGadgetGarage'])
   });
@@ -65,6 +64,7 @@
   ]);
 
   const homeRules = Object.freeze([
+    { key: 'homeHideYearbook', pattern: /(?:20\d{2}\s*)?社区年鉴|社區年鑑|community\s*yearbook|wrapped\.bgmstat\.us/i },
     { key: 'homeHideGroupTopics', pattern: /小组话题|小組話題|group\s*topics/i },
     { key: 'homeHideHotDiscussions', pattern: /热门条目讨论|熱門條目討論|热门讨论|hot\s*(?:subject\s*)?discussions/i },
     { key: 'homeHideDailyBroadcast', pattern: /每日放送|daily\s*broadcast/i },
@@ -74,7 +74,7 @@
   ]);
 
   const dockRules = Object.freeze([
-    { key: 'dockHideProfile', text: /个人|個人|个人面板|个人中心|我的主页|用户|profile|account|avatar|user|person/i, href: /^\/user\//i, icon: /user|profile|avatar|person|account/i },
+    { key: 'dockHideProfile', text: /个人|個人|个人面板|个人中心|我的主页|我的帳戶|用户|用戶|profile|account|avatar|user|person/i, href: /\/user(?:\/|$)/i, icon: /user|profile|avatar|person|account|member|personal|pic\/user|userpic/i },
     { key: 'dockHideNotifications', text: /通知|提醒|notification|notify|bell/i, href: /notify|notification/i, icon: /bell|notify/i },
     { key: 'dockHideMail', text: /邮件|私信|消息|mail|message|inbox/i, href: /mail|message|pm/i, icon: /mail|envelope/i },
     { key: 'dockHideSettings', text: /设置|设定|settings|setting|config/i, href: /settings|setting|config/i, icon: /gear|cog|setting/i },
@@ -95,7 +95,7 @@
     { key: 'hideDiscussion', pattern: /^(讨论版|讨论区|討論版|討論區|话题区|話題區)$/i },
     { key: 'hideReviews', pattern: /^(评论|評論|评论区|評論區|长评|長評|评测|測評|评论文章)$/i },
     { key: 'hideSubjectCatalogs', pattern: /^推荐本条目的目录$|^推薦本條目的目錄$/i },
-    { key: 'hideWhoWatching', pattern: /^(谁看这部动画|谁在看这部动画|谁收藏了这部动画|谁读这本书|谁在读这本书|谁收藏了这本书|谁听这张专辑|谁在听这张专辑|谁收藏了这张专辑|谁玩这款游戏|谁在玩这款游戏|谁收藏了这款游戏|谁看这部作品|谁看这部剧|谁收藏了这部作品)[?？]?$/i }
+{ key: 'hideWhoWatching', pattern: /^(?:谁|誰)(?:在)?(?:看|读|讀|听|聽|玩)(?:这部动画|这部作品|这部剧|这本书|这张专辑|这款游戏|這部動畫|這部作品|這部劇|這本書|這張專輯|這款遊戲)?$|^(?:谁|誰)收藏了(?:这部动画|这本书|这张专辑|这款游戏|这部作品|这部剧|這部動畫|這本書|這張專輯|這款遊戲|這部作品|這部劇)$/i }
   ]);
 
   function normalizeHeading(value) {
@@ -158,7 +158,11 @@
   }
 
   function subjectSettingForHeading(heading) {
-    const text = normalizeHeading(heading);
+    const text = normalizeHeading(heading)
+      .replace(/\s*[（(]\s*\d+\s*(?:人|位|users?)?\s*[）)]\s*$/i, '')
+      .replace(/\s*\d+\s*(?:人|位|users?)\s*$/i, '')
+      .replace(/[?？…]+\s*$/, '')
+      .trim();
     return subjectHeadingRules.find((rule) => rule.pattern.test(text))?.key || null;
   }
 

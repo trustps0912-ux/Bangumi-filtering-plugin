@@ -62,7 +62,7 @@ git clone --branch main --single-branch "$REMOTE_URL" "$WORK_DIR" || fail "Could
 
 log INFO "Removing only the obsolete, damaged bootstrap snapshot from the temporary clone..."
 # The repository previously stored truncated Base64 source snapshots and a
-# one-time extractor workflow. The verified source now comes from this v0.2.4
+# one-time extractor workflow. The verified source now comes from this v0.2.5
 # project folder. Remove these exact legacy paths from the temporary clone;
 # never delete anything from SOURCE_DIR and never use rsync --delete.
 rm -rf -- "$WORK_DIR/bootstrap"

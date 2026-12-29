@@ -126,6 +126,33 @@
     return fallback || heading.parentElement;
   }
 
+  function findSubjectSpecialContainer(heading, settingKey) {
+    if (!(heading instanceof Element)) return null;
+    const roots = [
+      document.querySelector('#columnB'), document.querySelector('#columnA'),
+      document.querySelector('#columnC'), document.querySelector('#columnRight')
+    ].filter(Boolean);
+    const stopRoot = roots.find((root) => root.contains(heading)) || document.body;
+    let current = heading.parentElement;
+    let fallback = null;
+    for (let depth = 0; current && current !== stopRoot && depth < 10; depth += 1, current = current.parentElement) {
+      if (!(current instanceof HTMLElement) || isLayoutRoot(current)) break;
+      const length = sectionTextLength(current);
+      const otherSpecialHeading = [...headingElements(current)].some((node) => {
+        if (node === heading) return false;
+        const mapped = RULES.subjectSettingForHeading(textOf(node));
+        return ['hideSubjectCatalogs', 'hideWhoWatching'].includes(mapped) && mapped !== settingKey;
+      });
+      const protectedCollectionControls = current.matches(PERSONAL_CONTROL_ROOTS) || Boolean(current.querySelector(PERSONAL_CONTROL_ROOTS));
+      if (otherSpecialHeading || length > 10000 || protectedCollectionControls) continue;
+      if (current.matches('.sideBlock, .sideblock, .sideBlockWrapper, .side-block, .sidebar-module, .box, .block, .section, section, .panel') && length >= 8) {
+        return current;
+      }
+      if (!fallback && current.children.length >= 1 && length >= 8) fallback = current;
+    }
+    return fallback || findSectionContainer(heading);
+  }
+
   function findModuleContainer(element, scope = document.body) {
     if (!(element instanceof Element)) return null;
     let current = element;
@@ -202,7 +229,16 @@
     const knownHomeModules = new Set();
     const candidateSelector = 'h1, h2, h3, h4, h5, h6, .title, .subtitle, .section_title, .sectionTitle, .sideBlockHeader, .panel-heading, .block-header, a, strong, b';
 
+    const cleanPresetKeys = [
+      'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity',
+      ...Object.values(RULES.homeGroups).flat()
+    ];
+    const cleanPresetActive = cleanPresetKeys.every((key) => Boolean(settings[key]));
+
     for (const rule of RULES.homeRules) {
+      // The yearbook has no independent control and must never disappear merely
+      // because its legacy compatibility key is true. It follows clean mode only.
+      if (rule.key === 'homeHideYearbook') continue;
       const scopes = sidebar ? [sidebar] : [document.body];
       for (const scope of scopes) {
         for (const candidate of scope.querySelectorAll(candidateSelector)) {
@@ -236,12 +272,31 @@
       } catch { /* Link text rules remain active if a selector is unsupported. */ }
     }
 
-    // When every visible right-side group is set to hidden, hide the sidebar
-    // as one intentional clean-mode target. The old independent yearbook rule
-    // is retired because its wrapper is inconsistent across Bangumi layouts
-    // and could swallow sibling modules. Switching any group back on restores
-    // the sidebar and leaves remaining modules independently filterable.
-    const rightSideKeys = [...new Set(Object.values(RULES.homeGroups).flat())];
+    // The yearbook has no independent UI switch. Restore the v0.2.3 title +
+    // wrapped.bgmstat.us detection, but only when every visible homepage-clean
+    // control is active. This includes the three top controls and all right-side
+    // groups, so changing any one setting keeps the yearbook independent.
+    if (cleanPresetActive) {
+      try {
+        (sidebar || document).querySelectorAll('a[href*="wrapped.bgmstat.us"], a[href*="community-yearbook" i], a[href*="yearbook" i]').forEach((anchor) => {
+          const section = sidebar && sidebar.contains(anchor)
+            ? findHomeSidebarModule(anchor, sidebar)
+            : findModuleContainer(anchor, document.body);
+          if (section && section !== document.body && section !== sidebar) markHidden(section, 'home:community-yearbook-clean-mode');
+        });
+      } catch { /* The title-based fallback below remains available. */ }
+      for (const heading of headingElements(sidebar || document)) {
+        if (!RULES.homeRules.find((rule) => rule.key === 'homeHideYearbook')?.pattern.test(textOf(heading))) continue;
+        const section = sidebar && sidebar.contains(heading)
+          ? findHomeSidebarModule(heading, sidebar)
+          : findModuleContainer(heading, document.body);
+        if (section && section !== document.body && section !== sidebar) markHidden(section, 'home:community-yearbook-clean-mode');
+      }
+    }
+
+    // Keep whole-column removal as a separate fallback only when every actual
+    // right-side UI group (excluding the implicit yearbook) is hidden.
+    const rightSideKeys = [...new Set(Object.values(RULES.homeGroups).flat())].filter((key) => key !== 'homeHideYearbook');
     const allKnownRightSideHidden = rightSideKeys.length > 0 && rightSideKeys.every((key) => Boolean(settings[key]));
     if (allKnownRightSideHidden && sidebar) markHidden(sidebar, 'home:right-sidebar-clean-mode');
 
@@ -357,88 +412,89 @@
     return candidates.filter((root) => !candidates.some((other) => other !== root && other.contains(root)));
   }
 
-  function footerHeadingCount(element) {
-    const candidates = [element, ...element.querySelectorAll('h1, h2, h3, h4, h5, h6, .title, .subtitle, strong, b, a, span')];
-    const labels = new Set();
-    for (const node of candidates) {
-      const key = RULES.footerSettingForHeading(textOf(node));
-      if (key) labels.add(key);
-    }
-    return labels.size;
-  }
-
-  function findFooterColumn(element, footerRoot) {
-    let current = element;
-    let fallback = null;
-    for (let depth = 0; current && depth < 10 && current !== footerRoot; depth += 1, current = current.parentElement) {
-      const length = sectionTextLength(current);
-      const links = current.querySelectorAll('a').length;
-      const className = typeof current.className === 'string' ? current.className : '';
-      const recognized = footerHeadingCount(current);
-      if (recognized > 1) break;
-      // Bangumi's footer may render a column as one <ul> whose first <li> is
-      // the title and whose remaining <li>s are links. Never stop at that
-      // title <li>; hide the list/column containing all of its sibling links.
-      if (current.matches('.col, .column, .footer_column, .footerColumn, .footer-section, .footer-col, .footerColumnItem, .grid > div, .row > div, [class*="grid_"], [class*="column_"]') || /footer.*(col|column|item|section)/i.test(className)) {
-        return current;
-      }
-      if (recognized === 1 && links >= 2 && length >= 12 && length <= 5200 && current.children.length >= 2) fallback = current;
-    }
-    return fallback;
-  }
-
   function applyFooterModules() {
+    if (!settings.footerHideAll) return;
     for (const footerRoot of findFooterRoots()) {
-      const nodes = footerRoot.querySelectorAll('h1, h2, h3, h4, h5, h6, .title, .subtitle, .sideT, strong, b, li, a, span');
-      const handled = new Set();
-      for (const node of nodes) {
-        const key = RULES.footerSettingForHeading(textOf(node));
-        if (!key || !settings[key]) continue;
-        const column = findFooterColumn(node, footerRoot);
-        if (!column || column === footerRoot || handled.has(column)) continue;
-        handled.add(column);
-        markHidden(column, `footer:${key}`);
-      }
+      if (footerRoot instanceof HTMLElement) markHidden(footerRoot, 'footer:all');
     }
   }
 
   function findDockRoots() {
-    return document.querySelectorAll('#dock, #dockNeue, #dockBar, #dock-bar, .dock, .dockBar, .dock-bar, #dockContainer, .dock-container, #dock_toolbar, .dockToolbar, #dockRight');
+    return document.querySelectorAll('#dock, #dockNeue, #dockBar, #dock-bar, .dock, .dockBar, .dock-bar, #dockContainer, .dock-container, #dock_toolbar, .dockToolbar, #dockRight, [id^="dock" i], [class*="dock" i]');
+  }
+
+  function normalizeDockHref(href) {
+    if (!href) return '';
+    try { return new URL(href, location.href).pathname || ''; }
+    catch { return String(href).split(/[?#]/, 1)[0]; }
   }
 
   function applyDockHides() {
-    const roots = findDockRoots();
-    for (const root of roots) {
-      root.querySelectorAll('a, button, [role="button"]').forEach((control) => {
-        const href = control.getAttribute('href') || '';
-        // Tooltips are sometimes attached to a nested icon rather than its
-        // anchor, so include descendant accessible names in the text match.
-        const iconNodes = [control, ...control.querySelectorAll('*')];
-        const descendantLabels = iconNodes.map((node) => [
+    const controls = new Set();
+    const interactiveSelector = 'a, button, [role="button"], [tabindex="0"]';
+    for (const root of findDockRoots()) {
+      // Never treat an entire dock wrapper as one shortcut when it contains
+      // several buttons; only include a root that is itself a leaf control.
+      if (root.matches(interactiveSelector) && root.querySelectorAll(interactiveSelector).length === 0) controls.add(root);
+      root.querySelectorAll(interactiveSelector).forEach((control) => controls.add(control));
+    }
+    // Some Bangumi themes mount the profile item as a named dock child rather
+    // than as a normal /user/ anchor. Collect only profile-shaped descendants,
+    // not the complete dock container.
+    document.querySelectorAll(
+      'a[href*="/user/"], [data-href*="/user/"], [data-url*="/user/"], ' +
+      '[id*="dock" i][id*="user" i], [class*="dock" i][class*="user" i], ' +
+      '[id*="profile" i], [class*="profile" i], [data-action*="user" i], [data-testid*="account" i]'
+    ).forEach((control) => {
+      if (control.closest('[id*="dock" i], [class*="dock" i]')) controls.add(control);
+    });
+
+    for (const control of controls) {
+      const iconNodes = [control, ...control.querySelectorAll('*')];
+      const hrefCandidates = iconNodes.flatMap((node) => [
+        node.getAttribute?.('href'), node.getAttribute?.('xlink:href'), node.getAttribute?.('data-href'),
+        node.getAttribute?.('data-url'), node.getAttribute?.('data-link'), node.getAttribute?.('data-target')
+      ]).filter(Boolean).map(normalizeDockHref);
+      const href = hrefCandidates.join(' ');
+      const descendantLabels = iconNodes.map((node) => {
+        const labelledBy = (node.getAttribute?.('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+          .map((id) => document.getElementById(id)?.textContent || '').join(' ');
+        return [
           node.getAttribute?.('aria-label'), node.getAttribute?.('title'), node.getAttribute?.('data-title'),
-          node.getAttribute?.('data-tooltip'), node.getAttribute?.('data-action')
-        ].filter(Boolean).join(' ')).join(' ');
-        const label = [
-          control.getAttribute('title'), control.getAttribute('aria-label'), control.getAttribute('data-title'),
-          control.getAttribute('data-tooltip'), control.getAttribute('data-action'), textOf(control), descendantLabels
+          node.getAttribute?.('data-tooltip'), node.getAttribute?.('data-tooltip-content'),
+          node.getAttribute?.('data-original-title'), node.getAttribute?.('data-bs-original-title'),
+          node.getAttribute?.('data-tippy-content'), node.getAttribute?.('data-bs-title'),
+          node.getAttribute?.('data-tooltip-text'), node.getAttribute?.('data-action'),
+          node.getAttribute?.('alt'), node.getAttribute?.('name'), node.getAttribute?.('data-icon-name'), labelledBy
         ].filter(Boolean).join(' ');
-        // SVG className is an SVGAnimatedString in Chrome; String(className)
-        // loses the actual tokens. Read class/id/data attributes explicitly.
-        const iconClass = iconNodes.map((node) => [
-          node.getAttribute?.('class'), node.getAttribute?.('id'), node.getAttribute?.('data-icon'),
-          node.getAttribute?.('data-lucide')
-        ].filter(Boolean).join(' ')).join(' ');
-        const rule = RULES.dockRules.find((item) => item.text.test(label) || item.href.test(href) || item.icon.test(iconClass));
-        if (!rule || !settings[rule.key]) return;
-        const wrapper = control.closest('.dock-item, .dockItem, .dock_button, .dockButton');
-        const listItem = control.closest('li');
-        const candidate = wrapper || listItem;
-        const interactiveCount = candidate ? candidate.querySelectorAll('a, button, [role="button"]').length : 0;
-        // A shared <li> sometimes contains several dock shortcuts. Never hide
-        // that shared parent when it would also remove another independent item.
-        const item = candidate && candidate !== root && interactiveCount === 1 ? candidate : control;
-        if (item !== root) markHidden(item, `dock:${rule.key}`);
-      });
+      }).join(' ');
+      const label = [
+        control.getAttribute('title'), control.getAttribute('aria-label'), control.getAttribute('data-title'),
+        control.getAttribute('data-tooltip'), control.getAttribute('data-tooltip-content'),
+        control.getAttribute('data-original-title'), control.getAttribute('data-bs-original-title'),
+        control.getAttribute('data-tippy-content'), control.getAttribute('data-bs-title'),
+        control.getAttribute('data-tooltip-text'), control.getAttribute('data-action'),
+        control.getAttribute('data-testid'), control.getAttribute('alt'), control.getAttribute('name'),
+        textOf(control), descendantLabels
+      ].filter(Boolean).join(' ');
+      const iconClass = iconNodes.map((node) => [
+        node.getAttribute?.('class'), node.getAttribute?.('id'), node.getAttribute?.('data-icon'),
+        node.getAttribute?.('data-lucide'), node.getAttribute?.('data-testid'),
+        node.getAttribute?.('data-icon-name'), node.getAttribute?.('aria-label'), node.getAttribute?.('alt'),
+        node.getAttribute?.('src'), node.getAttribute?.('data-src'), node.getAttribute?.('data-original')
+      ].filter(Boolean).join(' ')).join(' ');
+      const rule = RULES.dockRules.find((item) => item.text.test(label) || item.href.test(href) || item.icon.test(iconClass));
+      if (!rule || !settings[rule.key]) continue;
+      const wrapper = control.closest(
+        '.dock-item, .dockItem, .dock_button, .dockButton, .dockEntry, .dock-entry, ' +
+        '[id*="dock" i][id*="user" i], [class*="dock" i][class*="user" i], ' +
+        '[id*="profile" i], [class*="profile" i]'
+      );
+      const listItem = control.closest('li');
+      const candidate = wrapper || listItem;
+      const interactiveCount = candidate ? candidate.querySelectorAll('a, button, [role="button"], [tabindex="0"]').length : 0;
+      const item = candidate && interactiveCount <= 1 ? candidate : control;
+      markHidden(item, `dock:${rule.key}`);
     }
   }
 
@@ -685,7 +741,7 @@
     for (const heading of headingElements()) {
       const key = RULES.subjectSettingForHeading(textOf(heading));
       if (!['hideSubjectCatalogs', 'hideWhoWatching'].includes(key)) continue;
-      const section = findSectionContainer(heading);
+      const section = findSubjectSpecialContainer(heading, key);
       if (section && section !== infoBox && !specialUnits.some((unit) => unit.element === section)) {
         specialUnits.push({ key, element: section });
       }
@@ -733,9 +789,13 @@
     for (const heading of headingElements()) {
       const settingKey = RULES.subjectSettingForHeading(textOf(heading));
       if (!settingKey || !settings[settingKey]) continue;
-      const section = findSectionContainer(heading);
-      if (!section) continue;
-      if (hasPersonalControls(section) || section.matches(PERSONAL_CONTROL_ROOTS)) continue;
+      const isSpecial = settingKey === 'hideSubjectCatalogs' || settingKey === 'hideWhoWatching';
+      const section = isSpecial ? findSubjectSpecialContainer(heading, settingKey) : findSectionContainer(heading);
+      if (!section || section === document.body || section === document.documentElement) continue;
+      const protectedPersonalControls = isSpecial
+        ? (section.matches(PERSONAL_CONTROL_ROOTS) || Boolean(section.querySelector(PERSONAL_CONTROL_ROOTS)))
+        : (hasPersonalControls(section) || section.matches(PERSONAL_CONTROL_ROOTS));
+      if (protectedPersonalControls) continue;
       markHidden(section, `subject:${settingKey}`);
     }
   }
@@ -1040,6 +1100,19 @@
     };
     for (const [oldKey, newKey] of Object.entries(legacyMap)) {
       if (!(newKey in stored) && oldKey in stored) migrated[newKey] = stored[oldKey];
+    }
+    if (!('footerHideAll' in stored)) migrated.footerHideAll = Boolean(stored.footerHideAbout ?? DEFAULTS.footerHideAll);
+    for (const channel of ['anime', 'book', 'music', 'game', 'real']) {
+      const modeCategories = RULES.channelSettingKey(channel, 'onlyCategories');
+      const modeContent = RULES.channelSettingKey(channel, 'onlyContent');
+      if (migrated[modeCategories] && migrated[modeContent]) {
+        migrated[modeCategories] = false;
+        migrated[modeContent] = false;
+      } else if (migrated[modeCategories]) {
+        for (const field of RULES.channelHomeFields(channel)) migrated[RULES.channelSettingKey(channel, field)] = true;
+      } else if (migrated[modeContent]) {
+        for (const field of ['hideClassification', 'hideSource', 'hideType', 'hideTime', 'hideTags']) migrated[RULES.channelSettingKey(channel, field)] = true;
+      }
     }
     // The old global thresholds are copied to each channel only on first migration.
     for (const channel of ['anime', 'book', 'music', 'game', 'real']) {

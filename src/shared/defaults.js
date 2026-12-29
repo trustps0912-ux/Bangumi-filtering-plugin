@@ -14,9 +14,8 @@
     hideWhoWatching: true,
 
     // Homepage modules are independent. True means "hide this module".
-    // The former per-yearbook option is retained only for storage compatibility;
-    // v0.2.4 no longer exposes or applies it. The full right column is hidden
-    // when all visible right-side groups are switched off in 首页清爽模式.
+    // Internal clean-home rule: hide the community yearbook automatically;
+    // it is not exposed as a separate UI option.
     homeHideYearbook: true,
     homeHideGroupTopics: true,
     homeHideHotDiscussions: true,
@@ -48,7 +47,9 @@
     subjectTabHideLens: false,
     subjectTabHideWiki: false,
 
-    // Shared footer columns.
+    // The footer is controlled as one complete region.
+    footerHideAll: true,
+    // Legacy keys remain for migration only; the UI no longer exposes them.
     footerHideAbout: true,
     footerHideHelp: true,
     footerHideRecommended: true,

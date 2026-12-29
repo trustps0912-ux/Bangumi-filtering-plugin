@@ -2,7 +2,7 @@
 
 一个面向 Bangumi（`bgm.tv` / `bangumi.tv` / `chii.in`）的 Chrome Manifest V3 扩展。它不重做 Bangumi、不改写收藏记录，也不接管用户的评分和完成度输入；目标是在保留作品与个人标记操作的前提下，按页面类型独立清理社区内容、频道推荐区和主页侧栏。
 
-> 当前开发版本：`0.2.4`，在用户提供的完整 v0.2.2 源码基础上，继承 v0.2.3 的修复，并根据 2026-12-30 的新截图继续处理频道首页左右显示模式、标签汇总完整隐藏、首页清爽模式右侧整栏、发表栏 / 他人动态定位、Dock 图标识别、页脚分栏和作品侧栏开关外观。自动化测试不等于真实 Chrome 页面全覆盖；仍需在用户自己的 Chrome 登录态中做视觉回归。
+> 当前开发版本：`0.2.5`，以用户上传的完整 v0.2.2 源码为原始基线，按版本归档继承 v0.2.3 / v0.2.4 的修改。本版重点修复频道首页两种全宽模式的联动、社区年鉴只在首页清爽模式中隐藏、个人 Dock 入口、“谁在看”模块，以及单一页脚总开关。自动化测试不等于真实 Chrome 页面全覆盖；仍需在用户自己的 Chrome 登录态中做视觉回归。
 
 ## 核心界面
 
@@ -119,7 +119,7 @@ npm run build
 构建 ZIP 输出到 `dist/bangumi-clean-<version>.zip`。`dist/` 是本地构建产物，不直接纳入 Git。macOS 将源码 ZIP 解压到“下载”目录后，在终端一次性执行：
 
 ```bash
-cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.4" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
+cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.5" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
 ```
 
 脚本会验证本机 GitHub 认证、版本号与远端标签，克隆 `main`，从临时克隆中移除旧版损坏的 `bootstrap/` 快照和其一次性恢复 workflow，再同步当前源码，运行测试与构建、检查 ZIP，最后以普通 fast-forward push 提交 `main` 并推送版本标签。若 Mac 尚未配置 Git 作者，脚本只在临时克隆中使用全局身份或远端最新提交作者身份，不修改你的全局 Git 配置。它不会清理本机项目目录，不使用 `rsync --delete`，不会 force push，也不会覆盖已有标签。GitHub Actions 随后负责创建 Release 和安装 ZIP。
@@ -232,13 +232,13 @@ cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.4" && chmod +x ./upload-to-git
 
 ## macOS 一键上传 GitHub
 
-源码 ZIP 解压到 `~/Downloads` 后，确认解压后文件夹名为 `Bangumi-filtering-plugin-v0.2.4`。在终端一次性执行：
+源码 ZIP 解压到 `~/Downloads` 后，确认解压后文件夹名为 `Bangumi-filtering-plugin-v0.2.5`。在终端一次性执行：
 
 ```bash
-cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.4" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
+cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.5" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
 ```
 
-上传脚本使用 Mac 已有的 GitHub 凭据（HTTPS Keychain / Credential Helper / SSH，或已登录的 GitHub CLI），并在临时克隆中运行测试、构建、检查 ZIP 后推送 `main` 与 v0.2.4 标签。脚本不要求预先设置全局 Git 作者信息；若全局身份不存在，则沿用远端最新提交作者身份，仅写入临时克隆。不会 force push、覆盖已有标签或清理本地项目目录。
+上传脚本使用 Mac 已有的 GitHub 凭据（HTTPS Keychain / Credential Helper / SSH，或已登录的 GitHub CLI），并在临时克隆中运行测试、构建、检查 ZIP 后推送 `main` 与 v0.2.5 标签。脚本不要求预先设置全局 Git 作者信息；若全局身份不存在，则沿用远端最新提交作者身份，仅写入临时克隆。不会 force push、覆盖已有标签或清理本地项目目录。
 
 ## 免责声明
 
