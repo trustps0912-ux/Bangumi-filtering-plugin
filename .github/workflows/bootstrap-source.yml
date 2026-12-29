@@ -17,15 +17,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Decode and expand the source snapshot
+      - name: Decode and verify source snapshot
         run: |
           mkdir -p /tmp/bangumi-source
-          cat bootstrap/source-*.b64 | base64 -d > /tmp/bangumi-source.tar.gz
+          cat bootstrap/v020/source-*.b64 | base64 -d > /tmp/bangumi-source.tar.gz
+          echo '78a092105c036dae54332bfe3b35c984c343a48b5e5ad953d095dfa24ce0cfff  /tmp/bangumi-source.tar.gz' | sha256sum -c -
           tar -xzf /tmp/bangumi-source.tar.gz -C /tmp/bangumi-source
+      - name: Expand source and commit
+        run: |
           rsync -a --delete --exclude='.git/' --exclude='bootstrap/' /tmp/bangumi-source/ ./
           rm -rf bootstrap
-      - name: Commit and push the complete source tree
-        run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
