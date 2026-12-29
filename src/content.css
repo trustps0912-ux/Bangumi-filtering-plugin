@@ -78,3 +78,32 @@ html.bgc-boot.bgc-kind-home #columnB .sidebar-module { visibility: hidden; }
 html.bgc-boot #footer .col, html.bgc-boot #footer .column,
 html.bgc-boot #footer .footer_column, html.bgc-boot #footer .footerColumn,
 html.bgc-boot footer .col, html.bgc-boot footer .column { visibility: hidden; }
+
+/* Mutually-exclusive channel landing-page display modes.
+   These classes are only added for /anime, /book, /music, /game and /real. */
+html.bgc-channel-only-content #columnB,
+html.bgc-channel-only-content #columnRight,
+html.bgc-channel-only-content .columnB {
+  display: none !important;
+}
+html.bgc-channel-only-content #columnA,
+html.bgc-channel-only-content #columnLeft,
+html.bgc-channel-only-content .columnA {
+  float: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+}
+html.bgc-channel-only-categories #columnA,
+html.bgc-channel-only-categories #columnLeft,
+html.bgc-channel-only-categories .columnA {
+  display: none !important;
+}
+html.bgc-channel-only-categories #columnB,
+html.bgc-channel-only-categories #columnRight,
+html.bgc-channel-only-categories .columnB {
+  float: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+}

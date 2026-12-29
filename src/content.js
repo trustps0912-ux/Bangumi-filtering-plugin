@@ -220,7 +220,6 @@
     }
 
     const linkRules = [
-      ['homeHideYearbook', 'a[href*="wrapped.bgmstat.us"]'],
       ['homeHideOfficialClient', 'a[href*="itunes.apple.com"], a[href*="apps.apple.com"]'],
       ['homeHideGadgetGarage', 'a[href*="gadget" i]']
     ];
@@ -237,37 +236,56 @@
       } catch { /* Link text rules remain active if a selector is unsupported. */ }
     }
 
-    // Unknown right-side cards are only hidden when every known right-side
-    // module has explicitly been turned off. A single visible module disables
-    // this fallback so that unrelated content is never swept away.
-    const rightSideKeys = [...new Set([
-      ...Object.values(RULES.homeGroups).flat(),
-      ...RULES.homeRules.map((rule) => rule.key)
-    ])];
+    // When every visible right-side group is set to hidden, hide the sidebar
+    // as one intentional clean-mode target. The old independent yearbook rule
+    // is retired because its wrapper is inconsistent across Bangumi layouts
+    // and could swallow sibling modules. Switching any group back on restores
+    // the sidebar and leaves remaining modules independently filterable.
+    const rightSideKeys = [...new Set(Object.values(RULES.homeGroups).flat())];
     const allKnownRightSideHidden = rightSideKeys.length > 0 && rightSideKeys.every((key) => Boolean(settings[key]));
-    if (allKnownRightSideHidden && sidebar) {
-      sidebar.querySelectorAll(':scope > .sideBlock, :scope > .sideblock, :scope > .sideBlockWrapper, :scope > .sidebar-module, :scope > section.widget').forEach((section) => {
-        if (!(section instanceof HTMLElement)) return;
-        const isKnown = [...knownHomeModules].some((known) => known === section || known.contains(section) || section.contains(known));
-        const headingCount = section.querySelectorAll(HEADING_SELECTOR).length;
-        if (!isKnown && headingCount <= 1 && section.textContent.trim().length < 9000) markHidden(section, 'home:other-sidebar');
-      });
-    }
+    if (allKnownRightSideHidden && sidebar) markHidden(sidebar, 'home:right-sidebar-clean-mode');
 
     applyHomeActivityAndPublishing();
   }
 
   function findPublishColumn() {
-    const fields = document.querySelectorAll('#columnA textarea, #columnA [contenteditable="true"], #columnA textarea[placeholder], #columnA input[placeholder]');
+    const column = document.querySelector('#columnA') || document.body;
+    const direct = column.querySelector(
+      '#homePostForm, #home_post_form, #timelineForm, #timeline_form, ' +
+      '.homePostForm, .timelinePostForm, .statusPostForm, .homeComposer, .home-composer'
+    );
+    if (direct instanceof HTMLElement) return direct;
+
+    const fields = column.querySelectorAll('textarea, [contenteditable="true"], input[placeholder]');
     for (const field of fields) {
-      const placeholder = `${field.getAttribute('placeholder') || ''} ${field.getAttribute('aria-label') || ''}`;
-      const form = field.closest('form') || field.parentElement;
-      if (!form || !(/说点什么|发表|发布|post|share|status/i.test(placeholder) || form.querySelector('button, input[type="submit"]'))) continue;
-      let current = form;
-      for (let depth = 0; current && depth < 6 && current !== document.querySelector('#columnA'); depth += 1, current = current.parentElement) {
-        if (current.querySelector('textarea, [contenteditable="true"]') && current.querySelector('button, input[type="submit"]')) return current;
+      const placeholder = `${field.getAttribute('placeholder') || ''} ${field.getAttribute('aria-label') || ''} ${field.getAttribute('data-placeholder') || ''}`;
+      // Only accept an explicit publishing composer. A generic textarea can
+      // belong to an activity reply and must not cause its parent timeline to
+      // disappear when the publishing switch is enabled.
+      if (!/说点什么|寫點什麼|写点什么|发表动态|發表動態|发布动态|發布動態|post an update|share a status/i.test(placeholder)) continue;
+      const form = field.closest('form');
+      if (form && form.closest('#timeline, #tmlContent #timeline, .timeline, .homeTimeline, .home_timeline')) continue;
+
+      // On Bangumi the composer toolbar / icon and its “写好了” submit action
+      // can sit just outside the <form>. Walk upward only while the candidate
+      // contains this one editor, has a publish action or composer-specific
+      // class, and does not contain the activity feed or its tabs.
+      let target = form || field;
+      let current = target.parentElement;
+      for (let depth = 0; current && depth < 5 && current !== column; depth += 1, current = current.parentElement) {
+        if (current.matches('#timeline, #tmlContent, .timeline, .homeTimeline, .home_timeline') ||
+            current.querySelector('#timeline, #tmlContent #timeline, .timeline, .homeTimeline, .home_timeline')) break;
+        const editorCount = current.querySelectorAll('textarea, [contenteditable="true"], input[placeholder]').length;
+        const formCount = current.querySelectorAll('form').length;
+        const controls = [...current.querySelectorAll('button, input[type="submit"]')];
+        const actionText = controls.map(textOf).join(' ');
+        const className = typeof current.className === 'string' ? current.className : '';
+        const composerClass = /composer|publish|post.?form|status.?form/i.test(`${current.id} ${className}`);
+        const publishAction = /写好了|寫好了|发表|發表|发布|發布|post|submit/i.test(actionText);
+        if (editorCount > 1 || formCount > 1 || sectionTextLength(current) > 5000) break;
+        if (controls.length && (publishAction || composerClass)) target = current;
       }
-      return form;
+      return target instanceof HTMLElement ? target : null;
     }
     return null;
   }
@@ -290,24 +308,30 @@
   function findHomeOtherActivity() {
     const column = document.querySelector('#columnA') || document.body;
     const heading = [...headingElements(column)].find((node) => /^(?:在刚才.*|在剛才.*|刚刚|最近动态|最近動態|最新动态|最新動態)$/i.test(textOf(node)));
-    if (!heading) return null;
-
     const tabs = findHomeActivityTabs();
     const publishing = findPublishColumn();
-    let current = heading.parentElement;
-    let fallback = null;
-    for (let depth = 0; current && depth < 9 && current !== column; depth += 1, current = current.parentElement) {
-      if (!(current instanceof HTMLElement)) continue;
-      if (tabs && current.contains(tabs)) break;
-      if (publishing && current.contains(publishing)) break;
-      const textLength = sectionTextLength(current);
-      const headingCount = current.querySelectorAll(HEADING_SELECTOR).length;
-      const hasEntries = current.querySelectorAll('li, article, blockquote, .item, .status, .row, .topic').length >= 2;
-      if (current.matches('#timeline, #timeline_home, .timeline, .homeTimeline, .home_timeline, .blogList, .blog_list') && textLength > 40 && textLength < 30000) return current;
-      if (!fallback && hasEntries && headingCount <= 2 && textLength > 50 && textLength < 20000) fallback = current;
-      if (current.matches(MODULE_CONTAINER_SELECTOR) && hasEntries && headingCount <= 2 && textLength < 20000) return current;
+    if (heading) {
+      let current = heading.parentElement;
+      let fallback = null;
+      for (let depth = 0; current && depth < 9 && current !== column; depth += 1, current = current.parentElement) {
+        if (!(current instanceof HTMLElement)) continue;
+        if (tabs && current.contains(tabs)) break;
+        if (publishing && current.contains(publishing)) break;
+        const textLength = sectionTextLength(current);
+        const headingCount = current.querySelectorAll(HEADING_SELECTOR).length;
+        const hasEntries = current.querySelectorAll('li, article, blockquote, .item, .status, .row, .topic').length >= 2;
+        if (current.matches('#tmlContent #timeline, #timeline, #timeline_home, .timeline, .homeTimeline, .home_timeline, .blogList, .blog_list') && textLength > 40 && textLength < 30000) return current;
+        if (!fallback && hasEntries && headingCount <= 2 && textLength > 50 && textLength < 20000) fallback = current;
+        if (current.matches(MODULE_CONTAINER_SELECTOR) && hasEntries && headingCount <= 2 && textLength < 20000) return current;
+      }
+      if (fallback) return fallback;
     }
-    return fallback;
+
+    // Bangumi's timeline markup is nested in #tmlContent on current layouts.
+    // Use it only when it is separate from the tabs and publishing composer.
+    const direct = column.querySelector('#tmlContent #timeline, #timeline_home, #homeTimeline, #home_activity, #recent_activity');
+    if (direct instanceof HTMLElement && (!tabs || !direct.contains(tabs)) && (!publishing || !direct.contains(publishing))) return direct;
+    return null;
   }
 
   function applyHomeActivityAndPublishing() {
@@ -352,10 +376,13 @@
       const className = typeof current.className === 'string' ? current.className : '';
       const recognized = footerHeadingCount(current);
       if (recognized > 1) break;
-      if (current.matches('li, .col, .column, .footer_column, .footerColumn, .footer-section, .footer-col, .footerColumnItem, .grid > div, .row > div, [class*="grid_"], [class*="column_"]') || /footer.*(col|column|item|section)/i.test(className)) {
+      // Bangumi's footer may render a column as one <ul> whose first <li> is
+      // the title and whose remaining <li>s are links. Never stop at that
+      // title <li>; hide the list/column containing all of its sibling links.
+      if (current.matches('.col, .column, .footer_column, .footerColumn, .footer-section, .footer-col, .footerColumnItem, .grid > div, .row > div, [class*="grid_"], [class*="column_"]') || /footer.*(col|column|item|section)/i.test(className)) {
         return current;
       }
-      if (!fallback && recognized === 1 && links >= 1 && length >= 8 && length <= 4200) fallback = current;
+      if (recognized === 1 && links >= 2 && length >= 12 && length <= 5200 && current.children.length >= 2) fallback = current;
     }
     return fallback;
   }
@@ -376,7 +403,7 @@
   }
 
   function findDockRoots() {
-    return document.querySelectorAll('#dock, #dockBar, #dock-bar, .dock, .dockBar, .dock-bar, #dockContainer, .dock-container, #dock_toolbar, .dockToolbar');
+    return document.querySelectorAll('#dock, #dockNeue, #dockBar, #dock-bar, .dock, .dockBar, .dock-bar, #dockContainer, .dock-container, #dock_toolbar, .dockToolbar, #dockRight');
   }
 
   function applyDockHides() {
@@ -384,8 +411,23 @@
     for (const root of roots) {
       root.querySelectorAll('a, button, [role="button"]').forEach((control) => {
         const href = control.getAttribute('href') || '';
-        const label = `${control.getAttribute('title') || ''} ${control.getAttribute('aria-label') || ''} ${textOf(control)}`;
-        const iconClass = [...control.querySelectorAll('[class], i')].map((node) => String(node.className || '')).join(' ');
+        // Tooltips are sometimes attached to a nested icon rather than its
+        // anchor, so include descendant accessible names in the text match.
+        const iconNodes = [control, ...control.querySelectorAll('*')];
+        const descendantLabels = iconNodes.map((node) => [
+          node.getAttribute?.('aria-label'), node.getAttribute?.('title'), node.getAttribute?.('data-title'),
+          node.getAttribute?.('data-tooltip'), node.getAttribute?.('data-action')
+        ].filter(Boolean).join(' ')).join(' ');
+        const label = [
+          control.getAttribute('title'), control.getAttribute('aria-label'), control.getAttribute('data-title'),
+          control.getAttribute('data-tooltip'), control.getAttribute('data-action'), textOf(control), descendantLabels
+        ].filter(Boolean).join(' ');
+        // SVG className is an SVGAnimatedString in Chrome; String(className)
+        // loses the actual tokens. Read class/id/data attributes explicitly.
+        const iconClass = iconNodes.map((node) => [
+          node.getAttribute?.('class'), node.getAttribute?.('id'), node.getAttribute?.('data-icon'),
+          node.getAttribute?.('data-lucide')
+        ].filter(Boolean).join(' ')).join(' ');
         const rule = RULES.dockRules.find((item) => item.text.test(label) || item.href.test(href) || item.icon.test(iconClass));
         if (!rule || !settings[rule.key]) return;
         const wrapper = control.closest('.dock-item, .dockItem, .dock_button, .dockButton');
@@ -402,14 +444,19 @@
 
   function applyChannelModules(channel) {
     const onlyCategoriesKey = RULES.channelSettingKey(channel, 'onlyCategories');
-    if (settings[onlyCategoriesKey]) {
-      const leftColumn = document.querySelector('#columnA, #columnLeft, .columnA');
-      const rightColumn = document.querySelector('#columnB, #columnRight, .columnB');
-      // The direct media landing page is the only target for this master switch.
-      // It never runs on /browser and never follows the four module switches.
-      if (leftColumn && leftColumn !== rightColumn && !leftColumn.contains(rightColumn)) {
-        markHidden(leftColumn, `channel-home:${channel}:only-categories`);
-      }
+    const onlyContentKey = RULES.channelSettingKey(channel, 'onlyContent');
+    const onlyCategories = Boolean(settings[onlyCategoriesKey]);
+    const onlyContent = Boolean(settings[onlyContentKey]);
+    const leftColumn = document.querySelector('#columnA, #columnLeft, .columnA');
+    const rightColumn = document.querySelector('#columnB, #columnRight, .columnB');
+
+    // The two channel-home display modes are mutually exclusive. If corrupted
+    // or synced settings enable both, leave the page unchanged rather than
+    // hiding both columns. This function runs only for direct channel homes.
+    if (onlyCategories && !onlyContent && leftColumn && leftColumn !== rightColumn && !leftColumn.contains(rightColumn)) {
+      markHidden(leftColumn, `channel-home:${channel}:only-categories`);
+    } else if (onlyContent && !onlyCategories && rightColumn && rightColumn !== leftColumn && !rightColumn.contains(leftColumn)) {
+      markHidden(rightColumn, `channel-home:${channel}:only-content`);
     }
 
     const selectorGroups = [
@@ -432,16 +479,53 @@
     }
   }
 
+  function updateChannelLayoutClasses(context, enabled = true) {
+    const root = document.documentElement;
+    if (!root) return;
+    root.classList.remove('bgc-channel-only-content', 'bgc-channel-only-categories');
+    if (!enabled || context.kind !== 'channelHome') return;
+    const onlyContent = Boolean(settings[RULES.channelSettingKey(context.channel, 'onlyContent')]);
+    const onlyCategories = Boolean(settings[RULES.channelSettingKey(context.channel, 'onlyCategories')]);
+    if (onlyContent && !onlyCategories) root.classList.add('bgc-channel-only-content');
+    else if (onlyCategories && !onlyContent) root.classList.add('bgc-channel-only-categories');
+  }
+
   function findFilterHeadingPair(heading) {
     const headingNode = heading.matches('.sideT, .side_t, .sideBlockHeader, .panel-heading, .block-header, h2, h3, h4, legend')
       ? heading
       : heading.closest('.sideT, .side_t, .sideBlockHeader, .panel-heading, .block-header, h2, h3, h4, legend') || heading;
     const header = headingNode.parentElement && headingNode.parentElement.matches('.sideBlockHeader, .panel-heading, .block-header')
       ? headingNode.parentElement : headingNode;
-    const candidates = [header.nextElementSibling, headingNode.nextElementSibling]
+    const candidates = [
+      header.nextElementSibling,
+      headingNode.nextElementSibling,
+      headingNode.parentElement?.nextElementSibling
+    ]
       .filter((node, index, list) => node instanceof HTMLElement && list.indexOf(node) === index);
-    const content = candidates.find((node) => !node.matches('h1, h2, h3, h4, h5, h6') && node.textContent.trim().length > 0 && node.querySelectorAll(HEADING_SELECTOR).length <= 1 && sectionTextLength(node) < 7000);
+    const content = candidates.find((node) => !node.matches('h1, h2, h3, h4, h5, h6') && node.textContent.trim().length > 0 && node.querySelectorAll(HEADING_SELECTOR).length <= 1 && sectionTextLength(node) < 12000);
     return [header, content].filter((node, index, list) => node && list.indexOf(node) === index);
+  }
+
+  function findTagSummaryModule(heading, rightColumn, channel) {
+    let current = heading;
+    for (let depth = 0; current && current !== rightColumn && depth < 9; depth += 1, current = current.parentElement) {
+      if (!(current instanceof HTMLElement) || current === document.body || current === document.documentElement) continue;
+      const isModule = current.matches('.sideBlock, .sideblock, .sideBlockWrapper, .side-block, .sidebar-module, .box, .block, section, .column_box');
+      if (!isModule) continue;
+      const mappedHeadings = [...headingElements(current)].map((node) => ({
+        node,
+        field: RULES.channelFieldForHeading(channel, textOf(node))
+      })).filter(({ field }) => ['hideClassification', 'hideSource', 'hideType', 'hideTime', 'hideTags'].includes(field));
+      const mappedFields = new Set(mappedHeadings.map(({ field }) => field));
+      // A whole container is safe only when every recognized filter heading
+      // inside it is the tag-summary heading. Duplicate title wrappers are
+      // common in Bangumi's legacy markup, so compare unique fields rather
+      // than requiring exactly one matching DOM node.
+      if (mappedFields.size === 1 && mappedFields.has('hideTags') &&
+          mappedHeadings.some(({ node }) => node === heading || node.contains(heading) || heading.contains(node)) &&
+          sectionTextLength(current) < 14000) return current;
+    }
+    return null;
   }
 
   function applyChannelHomeFilters(channel) {
@@ -452,8 +536,12 @@
       if (!field || !allowed.has(field)) continue;
       const key = RULES.channelSettingKey(channel, field);
       if (!settings[key]) continue;
-      for (const node of findFilterHeadingPair(heading)) {
-        if (node !== document.body && node !== document.documentElement && node.querySelectorAll(HEADING_SELECTOR).length <= 1) {
+      const tagModule = field === 'hideTags' ? findTagSummaryModule(heading, rightColumn, channel) : null;
+      const targets = tagModule ? [tagModule] : findFilterHeadingPair(heading);
+      for (const node of targets) {
+        const isVerifiedTagModule = field === 'hideTags' && node === tagModule;
+        if (node !== document.body && node !== document.documentElement &&
+            (isVerifiedTagModule || node.querySelectorAll(HEADING_SELECTOR).length <= 1)) {
           markHidden(node, `channel-home-filter:${channel}:${field}`);
         }
       }
@@ -889,12 +977,13 @@
   function applySettings(resetOwnedMarks = false) {
     if (!isBangumiHost()) return;
     if (resetOwnedMarks) clearOwnedMarks();
+    const context = pageContext();
+    updateChannelLayoutClasses(context, Boolean(settings.enabled));
     if (!settings.enabled) {
       filterRunId += 1;
       return;
     }
 
-    const context = pageContext();
     applyNavigationHides();
     applyDockHides();
     applyFooterModules();

@@ -46,7 +46,9 @@
 
   const homeGroups = Object.freeze({
     community: Object.freeze(['homeHideGroupTopics', 'homeHideHotDiscussions']),
-    promotion: Object.freeze(['homeHideOfficialClient', 'homeHideSumomoBoard', 'homeHideYearbook']),
+    // The yearbook cannot be isolated reliably from every logged-in sidebar
+    // layout. It is intentionally no longer an independent toggle.
+    promotion: Object.freeze(['homeHideOfficialClient', 'homeHideSumomoBoard']),
     other: Object.freeze(['homeHideDailyBroadcast', 'homeHideGadgetGarage'])
   });
 
@@ -63,7 +65,6 @@
   ]);
 
   const homeRules = Object.freeze([
-    { key: 'homeHideYearbook', pattern: /(?:20\d{2}\s*)?社区年鉴|community\s*yearbook|wrapped\.bgmstat\.us/i },
     { key: 'homeHideGroupTopics', pattern: /小组话题|小組話題|group\s*topics/i },
     { key: 'homeHideHotDiscussions', pattern: /热门条目讨论|熱門條目討論|热门讨论|hot\s*(?:subject\s*)?discussions/i },
     { key: 'homeHideDailyBroadcast', pattern: /每日放送|daily\s*broadcast/i },
@@ -73,11 +74,12 @@
   ]);
 
   const dockRules = Object.freeze([
-    { key: 'dockHideProfile', text: /个人|用户|profile|account|avatar|user/i, href: /^\/user\//i, icon: /user|profile|avatar/i },
+    { key: 'dockHideProfile', text: /个人|個人|个人面板|个人中心|我的主页|用户|profile|account|avatar|user|person/i, href: /^\/user\//i, icon: /user|profile|avatar|person|account/i },
     { key: 'dockHideNotifications', text: /通知|提醒|notification|notify|bell/i, href: /notify|notification/i, icon: /bell|notify/i },
     { key: 'dockHideMail', text: /邮件|私信|消息|mail|message|inbox/i, href: /mail|message|pm/i, icon: /mail|envelope/i },
     { key: 'dockHideSettings', text: /设置|设定|settings|setting|config/i, href: /settings|setting|config/i, icon: /gear|cog|setting/i },
-    { key: 'dockHideTheme', text: /主题|夜间|亮度|模式|theme|dark|light|mode/i, href: /theme|mode|dark|light/i, icon: /sun|moon|theme|brightness/i },
+    // The current Bangumi Dock calls this entry “个性化”, not “主题”.
+    { key: 'dockHideTheme', text: /主题|夜间|亮度|模式|个性化|個性化|外观|外觀|theme|dark|light|mode|appearance|personalization/i, href: /theme|mode|dark|light|personal|appearance/i, icon: /sun|moon|theme|brightness|adjust|contrast|palette|magic|wand|personal|appearance/i },
     { key: 'dockHideSummon', text: /召唤|召喚|summon/i, href: /summon|rakuen/i, icon: /lightning|bolt|summon/i }
   ]);
 
@@ -135,7 +137,7 @@
     if (/^(来源|來源)/.test(text)) return 'hideSource';
     if (/^(类型|類型)/.test(text)) return 'hideType';
     if (/^(时间|時間)/.test(text)) return 'hideTime';
-    if (/^标签汇总(?:\s*\.\.\.more|\s*…more)?/i.test(text)) return 'hideTags';
+    if (/^标签汇总(?:\s*(?:\.{2,}|…)+\s*more)?/i.test(text)) return 'hideTags';
     if (text.startsWith(config.featured) || text.startsWith('近期注目')) return 'hideFeatured';
     if (config.daily && text.startsWith(config.daily)) return 'hideDaily';
     if (text.startsWith(config.logs)) return 'hideLogs';

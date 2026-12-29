@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.3');
+  assert.equal(packageJson.version, '0.2.4');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -83,16 +83,16 @@ test('all five channel heading vocabularies map to independent settings', () => 
   assert.deepEqual(Array.from(rules.channelHomeFields('book')), ['hideFeatured', 'hideLogs', 'hideFriends', 'hideLatest']);
 });
 
-test('homepage settings contain separately identifiable community, promotion and other modules', () => {
+test('homepage settings group sidebar modules and retire the unreliable yearbook-only toggle', () => {
   const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
-  assert.equal(rules.homeSettingForHeading('社区年鉴'), 'homeHideYearbook');
+  assert.equal(rules.homeSettingForHeading('2026社区年鉴'), null);
   assert.equal(rules.homeSettingForHeading('小组话题'), 'homeHideGroupTopics');
   assert.equal(rules.homeSettingForHeading('热门条目讨论'), 'homeHideHotDiscussions');
   assert.equal(rules.homeSettingForHeading('每日放送'), 'homeHideDailyBroadcast');
   assert.equal(rules.homeSettingForHeading('Sumomo Board'), 'homeHideSumomoBoard');
   assert.equal(rules.homeSettingForHeading('超合金组件格纳库'), 'homeHideGadgetGarage');
   assert.equal(rules.homeSettingForHeading('Bangumi 超官方客户端'), 'homeHideOfficialClient');
-  assert.ok(rules.homeGroups.promotion.includes('homeHideYearbook'));
+  assert.ok(!rules.homeGroups.promotion.includes('homeHideYearbook'));
   assert.ok(rules.homeGroups.other.includes('homeHideDailyBroadcast'));
 });
 
@@ -105,6 +105,8 @@ test('footer columns and six dock controls each have independent setting keys', 
   assert.deepEqual(Array.from(rules.dockRules, (rule) => rule.key), [
     'dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon'
   ]);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideTheme').text.test('个性化'), true);
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideProfile').text.test('个人面板'), true);
 });
 
 test('subject community labels map separately from personal collection controls', () => {
@@ -125,6 +127,11 @@ test('channel homepage master is independent and never inferred from lower modul
   assert.match(source, /const onlyCategoriesKey = RULES\.channelSettingKey\(channel, 'onlyCategories'\)/);
   assert.match(source, /settings\[onlyCategoriesKey\]/);
   assert.match(source, /channel-home:\$\{channel\}:only-categories/);
+  assert.match(source, /const onlyContentKey = RULES\.channelSettingKey\(channel, 'onlyContent'\)/);
+  assert.match(source, /channel-home:\$\{channel\}:only-content/);
+  assert.match(source, /function updateChannelLayoutClasses/);
+  assert.match(source, /if \(onlyCategories && !onlyContent/);
+  assert.match(source, /else if \(onlyContent && !onlyCategories/);
   assert.doesNotMatch(source, /homeFields\.every/);
   assert.doesNotMatch(source, /one-click-all/);
   assert.match(source, /context\.kind === 'channelHome'[\s\S]*?applyChannelModules\(context\.channel\)[\s\S]*?applyChannelHomeFilters\(context\.channel\)/);
@@ -151,8 +158,9 @@ test('subject left information settings include the requested metadata fields an
   const source = read('src/content.js');
   const fields = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
   assert.ok(fields.subjectLeftOrder.length >= 70);
-  assert.equal(fields.subjectLeftOrder[0], 'hideSubjectCatalogs');
-  assert.equal(fields.subjectLeftOrder[1], 'hideWhoWatching');
+  assert.equal(fields.subjectLeftOrder.at(-2), 'hideSubjectCatalogs');
+  assert.equal(fields.subjectLeftOrder.at(-1), 'hideWhoWatching');
+  assert.deepEqual(Array.from(fields.subjectLeftPinned), []);
   assert.match(source, /function applySubjectLeftInfo/);
   assert.match(source, /document\.querySelector\('#infobox'\)/);
   assert.match(source, /subjectLeftHide_\$\{entry\.field\.key\}/);
@@ -162,12 +170,12 @@ test('subject left information settings include the requested metadata fields an
   assert.doesNotMatch(source, /fetch\([^\n]*(?:sort|order)/i);
 });
 
-test('first-run defaults follow system theme; all homepage modules hide while channel home defaults only hide latest discussion', () => {
+test('first-run defaults preserve friends and all personal collection states while channel home hides only latest discussion', () => {
   const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
   assert.equal(defaults.enabled, true);
   assert.equal(defaults.theme, 'system');
   for (const key of ['hideComments', 'hideDiscussion', 'hideRating', 'hideReviews', 'hideSubjectCatalogs', 'hideWhoWatching']) assert.equal(defaults[key], true);
-  for (const key of ['homeHideYearbook', 'homeHideGroupTopics', 'homeHideHotDiscussions', 'homeHideDailyBroadcast', 'homeHideSumomoBoard', 'homeHideGadgetGarage', 'homeHideOfficialClient', 'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity', 'homeHideOtherSidebar']) assert.equal(defaults[key], true);
+  for (const key of ['homeHideGroupTopics', 'homeHideHotDiscussions', 'homeHideDailyBroadcast', 'homeHideSumomoBoard', 'homeHideGadgetGarage', 'homeHideOfficialClient', 'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity', 'homeHideOtherSidebar']) assert.equal(defaults[key], true);
   for (const key of ['footerHideAbout', 'footerHideHelp', 'footerHideRecommended', 'footerHideMore']) assert.equal(defaults[key], true);
   for (const key of ['dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon']) assert.equal(defaults[key], false);
   for (const type of ['anime', 'book', 'music', 'game', 'real']) {
@@ -175,6 +183,8 @@ test('first-run defaults follow system theme; all homepage modules hide while ch
     assert.equal(defaults[`channel_${type}_hideCardRatings`], true);
     assert.equal(defaults[`channel_${type}_hideLogs`], false);
     assert.equal(defaults[`channel_${type}_hideFriends`], false);
+    assert.equal(defaults[`channel_${type}_onlyContent`], false);
+    assert.equal(defaults[`channel_${type}_onlyCategories`], false);
     assert.equal(defaults[`channel_${type}_hideLatest`], true);
     assert.equal(defaults[`channel_${type}_hideClassification`], false);
     assert.equal(defaults[`channel_${type}_minScore`], 0);
@@ -192,9 +202,12 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(html, /<option value="anime">动画<\/option>/);
   assert.match(html, /<summary class="summary-with-hint">\s*<span class="summary-title">作品列表/);
   assert.match(read('popup/popup.js'), /公开卡片评分/);
-  assert.match(html, /当前页可能少于原始数量/);
+  assert.match(html, /仅作用于 \/browser 作品列表。<br>隐藏项目不补位、不加载下一页。/);
   assert.match(html, /id="channelHomeMaster"/);
-  assert.match(html, /仅展示分类/);
+  assert.match(html, /id="channelOnlyContent"/);
+  assert.match(html, /仅内容/);
+  assert.match(html, /仅分类/);
+  assert.doesNotMatch(html, /仅展示分类/);
   assert.match(html, /分类（右侧）/);
   assert.match(read('popup/popup.js'), /首页清爽模式/);
   assert.match(html, /首页右侧/);
@@ -203,13 +216,17 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(read('popup/popup.js'), /他人动态/);
   assert.match(read('popup/popup.js'), /屏蔽评分/);
   assert.match(html, /不要被作品评分左右你的评分/);
+  assert.match(html, /id="subjectRatingSetting" class="subject-rating-setting"><\/div>/);
+  assert.match(html, /id="dockSettings" class="dock-settings-row"/);
+  assert.match(read('popup/popup.css'), /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(read('popup/popup.css'), /\.filter-works > summary \.summary-hint[\s\S]*?285px/);
   assert.match(html, /顶部屏蔽/);
   assert.match(html, /左侧详细底部栏/);
   assert.match(html, /右下角工具栏/);
   assert.match(html, /恢复默认/);
   assert.match(html, /Bangumi-filtering-plugin/);
   const popupJs = read('popup/popup.js');
-  assert.match(html, /仅展示分类/);
+  assert.match(html, /仅分类/);
   assert.match(popupJs, /homeHideOtherActivity/);
   assert.match(popupJs, /subjectTabHideComments/);
   assert.match(popupJs, /subjectLeftOrder/);
@@ -239,14 +256,17 @@ test('right-side filters hide heading and adjacent options independently, not th
   assert.doesNotMatch(source, /markHidden\(findModuleContainer\(heading/);
 });
 
-test('home sidebar rules resolve isolated cards and do not mark the entire right column', () => {
+test('home clean mode hides the full right column; individual modules remain independent outside clean mode', () => {
   const source = read('src/content.js');
   assert.match(source, /function findHomeSidebarModule/);
   assert.match(source, /section === sidebar/);
-  assert.match(source, /:scope > \.sideBlock/);
   assert.match(source, /allKnownRightSideHidden/);
+  assert.match(source, /markHidden\(sidebar, 'home:right-sidebar-clean-mode'\)/);
+  assert.doesNotMatch(source, /\['homeHideYearbook', 'a\[href\*="wrapped\.bgmstat\.us"\]/);
   assert.match(source, /function findHomeActivityTabs/);
   assert.match(source, /function findHomeOtherActivity/);
+  assert.match(source, /function findPublishColumn/);
+  assert.match(source, /#tmlContent #timeline/);
   assert.match(source, /home:activity-tabs/);
   assert.match(source, /home:publishing-column/);
   assert.match(source, /home:other-activity/);
@@ -291,6 +311,9 @@ test('macOS uploader is executable source material and refuses destructive remot
   assert.match(script, /npm run build/);
   assert.match(script, /NODE_MAJOR/);
   assert.match(script, /Node\.js 20 or later is required/);
+  assert.match(script, /git config user\.name/);
+  assert.match(script, /git config user\.email/);
+  assert.doesNotMatch(script, /Configure your Git author name first/);
   assert.match(script, /gh auth setup-git/);
   assert.match(script, /git push origin main/);
   assert.match(script, /git push origin "\$TAG"/);
@@ -301,6 +324,59 @@ test('macOS uploader is executable source material and refuses destructive remot
   assert.match(script, /BANGUMI_GIT_REMOTE/);
   assert.doesNotMatch(script, /push --force|push -f|--force/);
   assert.doesNotMatch(script, /rsync -a --delete/);
+});
+
+test('channel tag summary hides its entire safe module and recognizes the live Bangumi heading wording', () => {
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  const source = read('src/content.js');
+  assert.equal(rules.channelFieldForHeading('anime', '标签汇总 ...more'), 'hideTags');
+  assert.equal(rules.channelFieldForHeading('anime', '标签汇总 … more'), 'hideTags');
+  assert.match(source, /function findTagSummaryModule/);
+  assert.match(source, /const tagModule = field === 'hideTags'/);
+});
+
+test('tag modules tolerate duplicate title wrappers but never swallow neighboring filter types', () => {
+  const source = read('src/content.js');
+  assert.match(source, /const mappedFields = new Set\(mappedHeadings\.map\(\(\{ field \}\) => field\)\)/);
+  assert.match(source, /mappedFields\.size === 1 && mappedFields\.has\('hideTags'\)/);
+  assert.match(source, /isVerifiedTagModule \|\| node\.querySelectorAll\(HEADING_SELECTOR\)\.length <= 1/);
+});
+
+test('homepage composer expands only around a single explicit editor and keeps timeline replies separate', () => {
+  const source = read('src/content.js');
+  assert.match(source, /function findPublishColumn/);
+  assert.match(source, /说点什么\|寫點什麼\|写点什么/);
+  assert.match(source, /editorCount > 1 \|\| formCount > 1/);
+  assert.match(source, /publishAction \|\| composerClass/);
+  assert.match(source, /current\.querySelector\('#timeline, #tmlContent #timeline/);
+});
+
+test('dock matching includes nested tooltip text for current Bangumi icon-only entries', () => {
+  const source = read('src/content.js');
+  assert.match(source, /const descendantLabels = iconNodes\.map/);
+  assert.match(source, /control\.getAttribute\('data-tooltip'\).*descendantLabels/s);
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  assert.equal(rules.dockRules.find((rule) => rule.key === 'dockHideTheme').text.test('个性化'), true);
+});
+
+test('channel display modes stretch the selected column and are scoped to direct channel-home routes', () => {
+  const css = read('src/content.css');
+  const source = read('src/content.js');
+  assert.match(css, /html\.bgc-channel-only-content #columnB[\s\S]*?display: none/);
+  assert.match(css, /html\.bgc-channel-only-categories #columnB[\s\S]*?width: 100%/);
+  assert.match(source, /updateChannelLayoutClasses\(context, Boolean\(settings\.enabled\)\)/);
+  assert.match(source, /context\.kind !== 'channelHome'/);
+});
+
+test('subject recommendation and watcher blocks default to the end and use switch visuals', () => {
+  const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
+  const popup = read('popup/popup.js');
+  const css = read('popup/popup.css');
+  assert.equal(defaults.subjectLeftOrder.at(-2), 'hideSubjectCatalogs');
+  assert.equal(defaults.subjectLeftOrder.at(-1), 'hideWhoWatching');
+  assert.match(popup, /left-hide-switch/);
+  assert.match(css, /\.left-hide-switch\.active span/);
+  assert.doesNotMatch(css, /\.left-hide-button/);
 });
 
 test('status filter uses official API collection status identifiers per media type', () => {

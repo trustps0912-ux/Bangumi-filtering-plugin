@@ -1,49 +1,26 @@
-# macOS 上传 GitHub（v0.2.3）
+# macOS 上传 GitHub（v0.2.4）
 
-这个脚本把本源码文件夹同步到 `trustps0912-ux/Bangumi-filtering-plugin` 的 `main`，并推送 `v0.2.3` 版本标签。它会先运行测试、构建和 ZIP 完整性检查；任何一步失败都会停止，不会推送。
-
-## 1. 准备
-
-- 解压完整源码 ZIP。
-- 安装 Git、Node.js 20+、npm、rsync、zip、unzip。
-- 确认 GitHub 账号对目标仓库有写权限，并已配置 Git 凭据（HTTPS Credential Helper / macOS Keychain / SSH 均可）。
-- 首次使用时设置 Git 提交身份：
+本源码包已包含 `upload-to-github.sh`。假设 ZIP 解压到 `~/Downloads`，并生成目录 `~/Downloads/Bangumi-filtering-plugin`，在终端一次性执行下面整行命令：
 
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
+cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.4" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
 ```
 
-## 2. 执行
+## 脚本行为
 
-在「终端」里进入解压后的项目目录，然后运行：
+1. 检查 Git、Node.js 20+、npm、rsync、zip 和 unzip。
+2. 使用当前 Mac 已有的 GitHub HTTPS 凭据、macOS Keychain、SSH，或已登录的 GitHub CLI。
+3. 检查仓库 `main` 可读取，并确认远端不存在 `v0.2.4` 标签。
+4. 在系统临时目录克隆远端 `main`。
+5. 只在临时克隆中移除已确认损坏的旧 `bootstrap/` 和一次性 `bootstrap-source.yml`；不会修改下载目录中的本地源码。
+6. 同步本版源码，运行 `npm test`、`npm run build` 与 ZIP 完整性检查。
+7. 普通提交并 fast-forward 推送 `main`，最后推送注释标签 `v0.2.4`。
 
-```bash
-chmod +x ./upload-to-github.sh
-./upload-to-github.sh
-```
+脚本不要求预先设置全局 `git config user.name` / `user.email`。它优先使用全局身份；如果没有，则沿用远端最新提交作者身份，并且只写入本次临时克隆。因此不需要先执行 `git config --global user.name` 或 `git config --global user.email`。
 
-如使用 SSH 远端：
-
-```bash
-BANGUMI_GIT_REMOTE="git@github.com:trustps0912-ux/Bangumi-filtering-plugin.git" ./upload-to-github.sh
-```
-
-## 3. 脚本会做什么
-
-1. 检查 Git、Node.js、npm、rsync、zip、unzip 和 Git 身份。
-2. 检查仓库 `main` 可读取，并确认 `v0.2.3` 标签尚不存在。
-3. 在系统临时目录克隆远端 `main`。
-4. 只在这个临时克隆中删除旧版损坏快照 `bootstrap/` 和一次性 `.github/workflows/bootstrap-source.yml`；不会修改解压后的本机源文件。
-5. 将本源码文件夹同步到临时克隆（不使用 `rsync --delete`）。
-6. 运行 `npm test`、`npm run build` 和安装 ZIP 完整性检查。
-7. 通过普通 fast-forward 方式推送 `main`，再推送注释标签 `v0.2.3`。
-
-脚本不会 force push，不会覆盖已有标签，不会自动修改 Bangumi 用户数据。GitHub Actions 随后根据仓库工作流运行 CI 并创建 Release。
-
-## 4. 检查结果
+脚本不会 force push，不会覆盖已有标签，不会使用 `rsync --delete`，也不会删除本地下载目录。若出现 `[SUCCESS]`，代表 Git 推送和标签推送均已成功；随后请查看 GitHub Actions / Releases：
 
 - Actions：<https://github.com/trustps0912-ux/Bangumi-filtering-plugin/actions>
-- Release：<https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases/tag/v0.2.3>
+- Release：<https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases/tag/v0.2.4>
 
-只有脚本最后出现 `[SUCCESS]`，才表示 Git 推送和标签推送都已成功。Release 仍以 GitHub Actions 页面显示为准。
+若上传失败，请把终端从 `[INFO]` 到 `[ERROR]` 的完整输出发回，不要手动删除或重命名仓库中的文件。

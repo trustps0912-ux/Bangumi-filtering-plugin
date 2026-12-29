@@ -14,6 +14,9 @@
     hideWhoWatching: true,
 
     // Homepage modules are independent. True means "hide this module".
+    // The former per-yearbook option is retained only for storage compatibility;
+    // v0.2.4 no longer exposes or applies it. The full right column is hidden
+    // when all visible right-side groups are switched off in 首页清爽模式.
     homeHideYearbook: true,
     homeHideGroupTopics: true,
     homeHideHotDiscussions: true,
@@ -88,8 +91,10 @@
   ];
   globalThis.BangumiCleanSubjectLeftFields = Object.freeze(subjectLeftFields.map(([key, label]) => Object.freeze({ key, label })));
 
-  defaults.subjectLeftOrder = ['hideSubjectCatalogs', 'hideWhoWatching', ...subjectLeftFields.map(([key]) => `subjectLeftHide_${key}`)];
-  defaults.subjectLeftPinned = ['hideSubjectCatalogs', 'hideWhoWatching'];
+  // Bangumi's recommended directory and watcher list belong after the normal
+  // infobox metadata in the default order. Users may pin or drag them upward.
+  defaults.subjectLeftOrder = [...subjectLeftFields.map(([key]) => `subjectLeftHide_${key}`), 'hideSubjectCatalogs', 'hideWhoWatching'];
+  defaults.subjectLeftPinned = [];
   for (const [key] of subjectLeftFields) defaults[`subjectLeftHide_${key}`] = false;
 
   const channelDefaults = {
@@ -111,6 +116,7 @@
 
   for (const type of ['anime', 'book', 'music', 'game', 'real']) {
     defaults[`channel_${type}_onlyCategories`] = false;
+    defaults[`channel_${type}_onlyContent`] = false;
     for (const [field, value] of Object.entries(channelDefaults)) {
       defaults[`channel_${type}_${field}`] = Array.isArray(value) ? [...value] : value;
     }

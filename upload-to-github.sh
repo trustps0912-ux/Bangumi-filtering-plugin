@@ -35,9 +35,6 @@ NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
 [[ "$NODE_MAJOR" =~ ^[0-9]+$ ]] || fail "Could not determine the installed Node.js version."
 (( NODE_MAJOR >= 20 )) || fail "Node.js 20 or later is required; found $(node --version)."
 
-git config --get user.name >/dev/null 2>&1 || fail 'Configure your Git author name first: git config --global user.name "Your Name"'
-git config --get user.email >/dev/null 2>&1 || fail 'Configure your Git author email first: git config --global user.email "you@example.com"'
-
 # If GitHub CLI is installed and already authenticated, let it configure Git.
 # Otherwise Git will use the macOS Keychain / configured credential helper / SSH agent.
 if command -v gh >/dev/null 2>&1 && gh auth status --hostname github.com >/dev/null 2>&1; then
@@ -65,7 +62,7 @@ git clone --branch main --single-branch "$REMOTE_URL" "$WORK_DIR" || fail "Could
 
 log INFO "Removing only the obsolete, damaged bootstrap snapshot from the temporary clone..."
 # The repository previously stored truncated Base64 source snapshots and a
-# one-time extractor workflow. The verified source now comes from this v0.2.3
+# one-time extractor workflow. The verified source now comes from this v0.2.4
 # project folder. Remove these exact legacy paths from the temporary clone;
 # never delete anything from SOURCE_DIR and never use rsync --delete.
 rm -rf -- "$WORK_DIR/bootstrap"
@@ -79,6 +76,18 @@ rsync -a \
   --exclude='.DS_Store' \
   "$SOURCE_DIR/" "$WORK_DIR/"
 cd "$WORK_DIR"
+
+# A clean Mac may not have a global Git author configured. Set identity only
+# inside this temporary clone, leaving the user's global Git configuration
+# untouched. Prefer their configured identity; otherwise reuse the author
+# identity already present in the repository's latest commit.
+AUTHOR_NAME="${GIT_AUTHOR_NAME:-$(git config --global --get user.name 2>/dev/null || git log -1 --format='%an')}"
+AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-$(git config --global --get user.email 2>/dev/null || git log -1 --format='%ae')}"
+[[ -n "$AUTHOR_NAME" ]] || AUTHOR_NAME="Bangumi Clean Maintainer"
+[[ -n "$AUTHOR_EMAIL" ]] || AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+git config user.name "$AUTHOR_NAME"
+git config user.email "$AUTHOR_EMAIL"
+
 log TEST "Running automated tests..."
 npm test || fail "Automated tests failed. Nothing has been pushed."
 

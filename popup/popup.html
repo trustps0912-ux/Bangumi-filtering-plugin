@@ -44,7 +44,7 @@
       <details class="accordion filter-works" open>
         <summary class="summary-with-hint">
           <span class="summary-title">作品列表</span>
-          <small class="summary-hint">仅对网址包含 /browser 的作品列表生效。<br>隐藏条目不自动补位或额外加载下一页；当前页可能少于原始数量。</small>
+          <small class="summary-hint">仅作用于 /browser 作品列表。<br>隐藏项目不补位、不加载下一页。</small>
         </summary>
         <div id="channelCardRating" class="setting-list"></div>
         <div class="threshold-grid">
@@ -66,9 +66,13 @@
           <span class="summary-title" id="channelHomeSummary">动画主页</span>
           <small class="summary-hint">对应 Bangumi 的 /anime 频道主页。<br>不影响 /anime/browser 作品列表。</small>
         </summary>
-        <div class="channel-master-wrap">
+        <div class="channel-view-mode-row" role="group" aria-label="频道主页显示模式">
+          <button id="channelOnlyContent" class="toggle-row channel-mode-toggle" type="button" aria-pressed="false">
+            <span class="toggle-copy"><strong>仅内容</strong><small>隐藏右侧全部筛选与标签栏。</small></span>
+            <span class="switch-visual" aria-hidden="true"></span>
+          </button>
           <button id="channelHomeMaster" class="toggle-row master-toggle-row" type="button" aria-pressed="false">
-            <span class="toggle-copy"><strong>仅展示分类</strong><small>独立关闭当前频道主页左侧全部信息；不联动下方的单项开关。</small></span>
+            <span class="toggle-copy"><strong>仅分类</strong><small>隐藏左侧内容，并让右侧分类铺满页面。</small></span>
             <span class="switch-visual" aria-hidden="true"></span>
           </button>
         </div>
@@ -118,8 +122,8 @@
     <section id="tab-subject" class="tab-panel" hidden>
       <div class="section-heading subject-heading">
         <div><h1>作品</h1><p>只处理单个作品详情页；不影响频道主页和作品列表。</p></div>
-        <div id="subjectRatingSetting" class="subject-rating-setting"></div>
       </div>
+      <div id="subjectRatingSetting" class="subject-rating-setting"></div>
       <p class="rating-note">不要被作品评分左右你的评分，也不要让评分异化作品，反之亦然，以你的感受为准。</p>
 
       <div class="subject-quick-title">主页面</div>
@@ -152,7 +156,7 @@
 
       <section class="general-section">
         <h2>右下角工具栏</h2>
-        <div id="dockSettings" class="setting-list"></div>
+        <div id="dockSettings" class="dock-settings-row"></div>
       </section>
 
       <section class="general-section">
@@ -179,7 +183,7 @@
     <footer class="footer">
       <button id="resetDefaults" class="reset-button" type="button">恢复默认</button>
       <div class="footer-meta">
-        <span>v0.2.3 · 设置即时保存</span>
+        <span>v0.2.4 · 设置即时保存</span>
         <span class="status" id="status">设置已保存</span>
       </div>
     </footer>

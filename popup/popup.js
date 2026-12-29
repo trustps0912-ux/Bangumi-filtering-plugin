@@ -14,6 +14,7 @@
   const cardRatingSettings = document.querySelector('#channelCardRating');
   const minScoreInput = document.querySelector('#channelMinScore');
   const minCountInput = document.querySelector('#channelMinRatingCount');
+  const channelOnlyContent = document.querySelector('#channelOnlyContent');
   const channelHomeMaster = document.querySelector('#channelHomeMaster');
   const channelHomeSummary = document.querySelector('#channelHomeSummary');
   const subjectLeftList = document.querySelector('#subjectLeftList');
@@ -44,8 +45,7 @@
   ];
   const HOME_PROMOTION = [
     ['homeHideOfficialClient', '官方客户端推广'],
-    ['homeHideSumomoBoard', 'Sumomo Board'],
-    ['homeHideYearbook', '社区年鉴']
+    ['homeHideSumomoBoard', 'Sumomo Board']
   ];
   const HOME_OTHER = [
     ['homeHideDailyBroadcast', '每日放送'],
@@ -155,10 +155,16 @@
   }
 
   function updateChannelHomeMaster() {
-    const key = channelKey(activeChannel, 'onlyCategories');
-    const enabled = Boolean(current[key]);
-    channelHomeMaster.classList.toggle('active', enabled);
-    channelHomeMaster.setAttribute('aria-pressed', String(enabled));
+    const onlyCategories = Boolean(current[channelKey(activeChannel, 'onlyCategories')]);
+    const onlyContent = Boolean(current[channelKey(activeChannel, 'onlyContent')]);
+    // The two page modes are mutually exclusive. If old/synced data contains
+    // both keys, show neither as active; the content script also fails open.
+    const categoriesActive = onlyCategories && !onlyContent;
+    const contentActive = onlyContent && !onlyCategories;
+    channelHomeMaster.classList.toggle('active', categoriesActive);
+    channelHomeMaster.setAttribute('aria-pressed', String(categoriesActive));
+    channelOnlyContent.classList.toggle('active', contentActive);
+    channelOnlyContent.setAttribute('aria-pressed', String(contentActive));
   }
 
   function renderChannel(type) {
@@ -213,7 +219,7 @@
   function updateHomeMaster() {
     const allHidden = HOME_ALL_KEYS.every((key) => Boolean(current[key]));
     const homeMaster = document.querySelector('#homeMaster');
-    homeMaster.replaceChildren(toggleRow('__homeCleanMode', '首页清爽模式', '点亮时启用首页各项净化；之后仍可单独调整下面的选项。', 'toggle-row home-master-row'));
+    homeMaster.replaceChildren(toggleRow('__homeCleanMode', '首页清爽模式', '点亮时隐藏首页右侧整栏，并启用上方各项净化；可再单独调整。', 'toggle-row home-master-row'));
     const row = homeMaster.querySelector('[data-setting="__homeCleanMode"]');
     row.removeAttribute('data-setting');
     row.dataset.homeMaster = 'true';
@@ -290,7 +296,7 @@
       label.textContent = labelText;
       if (special?.detail) label.title = special.detail;
 
-      const hide = settingChip(key, '', 'left-hide-button');
+      const hide = settingChip(key, '', 'left-hide-switch');
       hide.setAttribute('aria-label', `屏蔽${labelText}`);
       hide.title = `屏蔽${labelText}`;
       hide.innerHTML = '<span aria-hidden="true"></span>';
@@ -358,7 +364,7 @@
     document.querySelectorAll('.app input, .app select').forEach((input) => {
       if (input.id !== 'enabled' && input.id !== 'subjectLeftSearch') input.disabled = disabled;
     });
-    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
+    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .left-hide-switch, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
       if (button.id !== 'resetDefaults') button.disabled = disabled;
     });
     document.querySelector('#resetDefaults').disabled = false;
@@ -413,7 +419,17 @@
   channelHomeMaster.addEventListener('click', () => {
     if (!current.enabled) return;
     const key = channelKey(activeChannel, 'onlyCategories');
-    void save({ [key]: !Boolean(current[key]) });
+    const otherKey = channelKey(activeChannel, 'onlyContent');
+    const active = Boolean(current[key]) && !Boolean(current[otherKey]);
+    void save(active ? { [key]: false } : { [key]: true, [otherKey]: false });
+  });
+
+  channelOnlyContent.addEventListener('click', () => {
+    if (!current.enabled) return;
+    const key = channelKey(activeChannel, 'onlyContent');
+    const otherKey = channelKey(activeChannel, 'onlyCategories');
+    const active = Boolean(current[key]) && !Boolean(current[otherKey]);
+    void save(active ? { [key]: false } : { [key]: true, [otherKey]: false });
   });
 
   document.querySelector('#homeMaster').addEventListener('click', (event) => {
