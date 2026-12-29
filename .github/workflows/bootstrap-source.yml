@@ -1,0 +1,33 @@
+name: Expand initial source snapshot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bootstrap/READY'
+
+permissions:
+  contents: write
+
+jobs:
+  expand-source:
+    if: ${{ github.event.head_commit.message != 'bootstrap: expand Bangumi source v0.2.0' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Decode and expand the source snapshot
+        run: |
+          mkdir -p /tmp/bangumi-source
+          cat bootstrap/source-*.b64 | base64 -d > /tmp/bangumi-source.tar.gz
+          tar -xzf /tmp/bangumi-source.tar.gz -C /tmp/bangumi-source
+          rsync -a --delete --exclude='.git/' --exclude='bootstrap/' /tmp/bangumi-source/ ./
+          rm -rf bootstrap
+      - name: Commit and push the complete source tree
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'bootstrap: expand Bangumi source v0.2.0'
+          git push origin HEAD:main
