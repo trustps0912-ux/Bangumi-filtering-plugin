@@ -50,34 +50,56 @@
     { key: 'navHideMusic', text: /^音乐$/, path: /^\/music\/?$/ },
     { key: 'navHideGame', text: /^游戏$/, path: /^\/game\/?$/ },
     { key: 'navHideReal', text: /^三次元$/, path: /^\/real\/?$/ },
-    { key: 'navHidePeople', text: /^人物$/, path: /^\/(character|person)\/?$/ },
+    { key: 'navHidePeople', text: /^人物$/, path: /^\/mono\/?$/ },
     { key: 'navHideRakuen', text: /^超展开$/, path: /^\/rakuen\/?$/ },
     { key: 'navHideGroup', text: /^小组$/, path: /^\/group\/?$/ },
     { key: 'navHideExplore', text: /^探索$/, path: null }
   ];
 
   function isBangumiHost() {
-    return /(^|\.)((bgm|bangumi)\.tv|chii\.in)$/i.test(location.hostname);
+    return RULES.isSupportedHost(location.hostname);
   }
 
   if (!isBangumiHost()) return;
   if (document.documentElement) {
-    const path = location.pathname || '/';
-    const bootKind = path === '/' ? 'home'
-      : RULES.isBrowserPath(path) ? 'browser'
-        : RULES.isChannelHomePath(path) ? 'channel-home'
-          : /^\/subject\/\d+(?:\/|$)/.test(path) ? 'subject' : 'other';
-    document.documentElement.classList.add('bgc-boot', `bgc-kind-${bootKind}`);
+    const bootContext = RULES.classifyPath(location.pathname || '/');
+    document.documentElement.classList.add('bgc-boot', `bgc-kind-${bootContext.kind.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`)}`);
   }
 
   function pageContext() {
-    const path = location.pathname || '/';
-    if (/^\/$/.test(path)) return { kind: 'home', channel: null };
-    const channel = RULES.detectChannelType(path);
-    if (channel && RULES.isBrowserPath(path)) return { kind: 'browser', channel };
-    if (channel && RULES.isChannelHomePath(path)) return { kind: 'channelHome', channel };
-    if (/^\/subject\/\d+(?:\/|$)/.test(path)) return { kind: 'subject', channel: null };
-    return { kind: 'other', channel: null };
+    return RULES.classifyPath(location.pathname || '/');
+  }
+
+  function subjectPageType(context = pageContext()) {
+    if (context.kind === 'person') return 'person';
+    if (context.kind !== 'subject') return null;
+
+    // Bangumi marks the current top-level media section with .focus. This is
+    // more reliable than schema type alone because TV/movie labels overlap
+    // between anime and real-life entries in the archived pages.
+    const activeLink = document.querySelector('#headerNeue2 #navMenuNeue > li > a.focus[href]');
+    if (activeLink) {
+      try {
+        const activeType = RULES.subjectKindFromNavigationHref(activeLink.getAttribute('href'));
+        if (activeType) return activeType;
+      } catch { /* Fall through to schema metadata. */ }
+    }
+
+    const header = document.querySelector('#headerSubject');
+    const schemaType = String(header?.getAttribute('typeof') || '').toLowerCase().replace(/^v:/, '');
+    // Bangumi may use v:Movie for both anime and real-life subjects. If the
+    // active top-level navigation link is unavailable, do not guess a type
+    // and accidentally apply another entity's left-sidebar settings.
+    if (schemaType === 'movie') return null;
+    return RULES.subjectKindFromSchema(schemaType);
+  }
+
+  function subjectLeftSettingKey(type, field) {
+    return `subjectLeftHide_${type}_${field}`;
+  }
+
+  function subjectSpecialSettingKey(type, special) {
+    return `subjectLeftHide_${type}_${special}`;
   }
 
   function textOf(element) {
@@ -101,7 +123,7 @@
 
   function isLayoutRoot(element) {
     return !element || element === document.body || element === document.documentElement ||
-      element.matches('main, #columnA, #columnB, #columnC, #footer, #footerNeue, #headerNeue, #headerNeue2, #header, #menu, #navMenu, .columns, .container, #main');
+      element.matches('main, #columnA, #columnB, #columnC, #columnHomeA, #columnHomeB, #columnSubjectBrowserA, #columnSubjectBrowserB, #columnSubjectHomeA, #columnCrtA, #columnSubjectHomeB, #columnSubjectInHomeB, #footer, #footerNeue, #headerNeue, #headerNeue2, #header, #menu, #navMenu, .columns, .container, #main');
   }
 
   function sectionTextLength(element) {
@@ -224,10 +246,22 @@
     return fallback;
   }
 
+  function homeColumns() {
+    return {
+      left: document.querySelector('#columnHomeA, #columnA'),
+      right: document.querySelector('#columnHomeB, #columnB, #columnRight, .columnB')
+    };
+  }
+
   function applyHomeModules() {
-    const sidebar = document.querySelector('#columnB, #columnRight, .columnB');
-    const knownHomeModules = new Set();
-    const candidateSelector = 'h1, h2, h3, h4, h5, h6, .title, .subtitle, .section_title, .sectionTitle, .sideBlockHeader, .panel-heading, .block-header, a, strong, b';
+    const { right: sidebar } = homeColumns();
+    // Do not fall back to document.body here. Bangumi's top navigation also
+    // contains links such as “每日放送”; scanning the whole page used to hide
+    // the animation hover submenu as if it were a homepage sidebar card.
+    if (!(sidebar instanceof HTMLElement)) {
+      applyHomeActivityAndPublishing();
+      return;
+    }
 
     const cleanPresetKeys = [
       'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity',
@@ -235,23 +269,31 @@
     ];
     const cleanPresetActive = cleanPresetKeys.every((key) => Boolean(settings[key]));
 
+    const exactTargets = [
+      ['homeHideGroupTopics', '#home_grp_tpc'],
+      ['homeHideHotDiscussions', '#home_subject_tpc'],
+      ['homeHideSumomoBoard', '#home_announcement'],
+      ['homeHideDailyBroadcast', '#home_calendar, #home_daily_broadcast, #homeDailyBroadcast'],
+      ['homeHideGadgetGarage', '#home_gadget_garage, #homeGadgetGarage'],
+      ['homeHideOfficialClient', '#home_official_client, #homeOfficialClient']
+    ];
+    for (const [key, selector] of exactTargets) {
+      if (!settings[key]) continue;
+      sidebar.querySelectorAll(selector).forEach((element) => markHidden(element, `home:${key}:exact`));
+    }
+
+    // Text and link matching is confined to the right column. It may refine
+    // legacy themes that lack the stable IDs above, but never sees the header.
+    const candidateSelector = 'h1, h2, h3, h4, h5, h6, .title, .subtitle, .section_title, .sectionTitle, .sideBlockHeader, .panel-heading, .block-header, a, strong, b';
     for (const rule of RULES.homeRules) {
-      // The yearbook has no independent control and must never disappear merely
-      // because its legacy compatibility key is true. It follows clean mode only.
-      if (rule.key === 'homeHideYearbook') continue;
-      const scopes = sidebar ? [sidebar] : [document.body];
-      for (const scope of scopes) {
-        for (const candidate of scope.querySelectorAll(candidateSelector)) {
-          const label = textOf(candidate);
-          const href = candidate instanceof HTMLAnchorElement ? (candidate.getAttribute('href') || '') : '';
-          if (!rule.pattern.test(label) && !rule.pattern.test(href)) continue;
-          const section = sidebar && sidebar.contains(candidate)
-            ? findHomeSidebarModule(candidate, sidebar)
-            : findModuleContainer(candidate, document.body);
-          if (!section || section === document.body || section === sidebar) continue;
-          knownHomeModules.add(section);
-          if (settings[rule.key]) markHidden(section, `home:${rule.key}`);
-        }
+      if (rule.key === 'homeHideYearbook' || !settings[rule.key]) continue;
+      for (const candidate of sidebar.querySelectorAll(candidateSelector)) {
+        if (candidate.closest('[data-bgc-hidden="true"]')) continue;
+        const label = textOf(candidate);
+        const href = candidate instanceof HTMLAnchorElement ? (candidate.getAttribute('href') || '') : '';
+        if (!rule.pattern.test(label) && !rule.pattern.test(href)) continue;
+        const section = findHomeSidebarModule(candidate, sidebar);
+        if (section && section !== sidebar) markHidden(section, `home:${rule.key}:heading`);
       }
     }
 
@@ -260,58 +302,44 @@
       ['homeHideGadgetGarage', 'a[href*="gadget" i]']
     ];
     for (const [key, selector] of linkRules) {
-      try {
-        (sidebar || document).querySelectorAll(selector).forEach((anchor) => {
-          const section = sidebar && sidebar.contains(anchor)
-            ? findHomeSidebarModule(anchor, sidebar)
-            : findModuleContainer(anchor, document.body);
-          if (!section || section === document.body || section === sidebar) return;
-          knownHomeModules.add(section);
-          if (settings[key]) markHidden(section, `home:${key}:link`);
-        });
-      } catch { /* Link text rules remain active if a selector is unsupported. */ }
+      if (!settings[key]) continue;
+      sidebar.querySelectorAll(selector).forEach((anchor) => {
+        const section = findHomeSidebarModule(anchor, sidebar);
+        if (section && section !== sidebar) markHidden(section, `home:${key}:link`);
+      });
     }
 
-    // The yearbook has no independent UI switch. Restore the v0.2.3 title +
-    // wrapped.bgmstat.us detection, but only when every visible homepage-clean
-    // control is active. This includes the three top controls and all right-side
-    // groups, so changing any one setting keeps the yearbook independent.
+    // The community yearbook is an implicit member of the complete clean-home
+    // preset. In the archived Bangumi DOM its banner and discussion link are
+    // siblings directly under #columnHomeB, not one shared card wrapper.
     if (cleanPresetActive) {
-      try {
-        (sidebar || document).querySelectorAll('a[href*="wrapped.bgmstat.us"], a[href*="community-yearbook" i], a[href*="yearbook" i]').forEach((anchor) => {
-          const section = sidebar && sidebar.contains(anchor)
-            ? findHomeSidebarModule(anchor, sidebar)
-            : findModuleContainer(anchor, document.body);
-          if (section && section !== document.body && section !== sidebar) markHidden(section, 'home:community-yearbook-clean-mode');
-        });
-      } catch { /* The title-based fallback below remains available. */ }
-      for (const heading of headingElements(sidebar || document)) {
-        if (!RULES.homeRules.find((rule) => rule.key === 'homeHideYearbook')?.pattern.test(textOf(heading))) continue;
-        const section = sidebar && sidebar.contains(heading)
-          ? findHomeSidebarModule(heading, sidebar)
-          : findModuleContainer(heading, document.body);
-        if (section && section !== document.body && section !== sidebar) markHidden(section, 'home:community-yearbook-clean-mode');
-      }
+      sidebar.querySelectorAll(
+        '#homeWrapped2026, #homeWrapped2026Discussion, ' +
+        'a[href*="wrapped.bgmstat.us"], a[href*="community-yearbook" i], a[href*="yearbook" i]'
+      ).forEach((element) => markHidden(element, 'home:community-yearbook-clean-mode'));
     }
 
-    // Keep whole-column removal as a separate fallback only when every actual
-    // right-side UI group (excluding the implicit yearbook) is hidden.
-    const rightSideKeys = [...new Set(Object.values(RULES.homeGroups).flat())].filter((key) => key !== 'homeHideYearbook');
+    // If every configurable right-side module is disabled, remove the whole
+    // sidebar wrapper as well, including decorative/unknown leftover shells.
+    const rightSideKeys = [...new Set(Object.values(RULES.homeGroups).flat())];
     const allKnownRightSideHidden = rightSideKeys.length > 0 && rightSideKeys.every((key) => Boolean(settings[key]));
-    if (allKnownRightSideHidden && sidebar) markHidden(sidebar, 'home:right-sidebar-clean-mode');
+    if (allKnownRightSideHidden) markHidden(sidebar, 'home:right-sidebar-clean-mode');
 
     applyHomeActivityAndPublishing();
   }
 
   function findPublishColumn() {
-    const column = document.querySelector('#columnA') || document.body;
-    const direct = column.querySelector(
-      '#homePostForm, #home_post_form, #timelineForm, #timeline_form, ' +
+    const { left, right } = homeColumns();
+    const timelineRoot = document.querySelector('#columnTimelineInnerWrapper');
+    const scopes = [timelineRoot, left, right].filter((node) => node instanceof HTMLElement);
+    const direct = scopes.flatMap((column) => [...column.querySelectorAll(
+      '#homePostForm, #home_post_form, #timelineForm, #timeline_form, #SayFrom, ' +
       '.homePostForm, .timelinePostForm, .statusPostForm, .homeComposer, .home-composer'
-    );
-    if (direct instanceof HTMLElement) return direct;
+    )]);
+    const directMatch = direct.find((node) => node instanceof HTMLElement && !node.closest('#prgManager, #home_tml, #headerNeue2'));
+    if (directMatch) return directMatch;
 
-    const fields = column.querySelectorAll('textarea, [contenteditable="true"], input[placeholder]');
+    const fields = scopes.flatMap((column) => [...column.querySelectorAll('textarea, [contenteditable="true"], input[placeholder]')]);
     for (const field of fields) {
       const placeholder = `${field.getAttribute('placeholder') || ''} ${field.getAttribute('aria-label') || ''} ${field.getAttribute('data-placeholder') || ''}`;
       // Only accept an explicit publishing composer. A generic textarea can
@@ -319,7 +347,9 @@
       // disappear when the publishing switch is enabled.
       if (!/说点什么|寫點什麼|写点什么|发表动态|發表動態|发布动态|發布動態|post an update|share a status/i.test(placeholder)) continue;
       const form = field.closest('form');
-      if (form && form.closest('#timeline, #tmlContent #timeline, .timeline, .homeTimeline, .home_timeline')) continue;
+      if (field.closest('#prgManager, #home_tml, #headerNeue2') ||
+          (form && form.closest('#timeline, #tmlContent #timeline, .timeline, .homeTimeline, .home_timeline'))) continue;
+      const column = scopes.find((scope) => scope.contains(field));
 
       // On Bangumi the composer toolbar / icon and its “写好了” submit action
       // can sit just outside the <form>. Walk upward only while the candidate
@@ -346,9 +376,16 @@
   }
 
   function findHomeActivityTabs() {
-    const column = document.querySelector('#columnA') || document.body;
-    const selectors = '.idTabs, .tabs, .tab_menu, .tabMenu, [role="tablist"], nav, ul';
-    const candidates = [...column.querySelectorAll(selectors)]
+    // Bangumi's timeline JS binds its activity-type navigation to #timelineTabs.
+    // Keep this exact selector first; do not search the global header nav.
+    const timelineRoot = document.querySelector('#columnTimelineInnerWrapper');
+    const exact = timelineRoot?.querySelector('#timelineTabs');
+    if (exact instanceof HTMLElement) return exact;
+    if (!(timelineRoot instanceof HTMLElement)) return null;
+
+    const scopes = [timelineRoot];
+    const selectors = '.idTabs, .tabs, .tab_menu, .tabMenu, [role="tablist"]';
+    const candidates = scopes.flatMap((scope) => [...scope.querySelectorAll(selectors)])
       .filter((node) => node instanceof HTMLElement)
       .map((node) => ({ node, text: textOf(node) }))
       .filter(({ node, text }) => {
@@ -361,48 +398,51 @@
   }
 
   function findHomeOtherActivity() {
-    const column = document.querySelector('#columnA') || document.body;
-    const heading = [...headingElements(column)].find((node) => /^(?:在刚才.*|在剛才.*|刚刚|最近动态|最近動態|最新动态|最新動態)$/i.test(textOf(node)));
-    const tabs = findHomeActivityTabs();
-    const publishing = findPublishColumn();
-    if (heading) {
-      let current = heading.parentElement;
-      let fallback = null;
-      for (let depth = 0; current && depth < 9 && current !== column; depth += 1, current = current.parentElement) {
-        if (!(current instanceof HTMLElement)) continue;
-        if (tabs && current.contains(tabs)) break;
-        if (publishing && current.contains(publishing)) break;
-        const textLength = sectionTextLength(current);
-        const headingCount = current.querySelectorAll(HEADING_SELECTOR).length;
-        const hasEntries = current.querySelectorAll('li, article, blockquote, .item, .status, .row, .topic').length >= 2;
-        if (current.matches('#tmlContent #timeline, #timeline, #timeline_home, .timeline, .homeTimeline, .home_timeline, .blogList, .blog_list') && textLength > 40 && textLength < 30000) return current;
-        if (!fallback && hasEntries && headingCount <= 2 && textLength > 50 && textLength < 20000) fallback = current;
-        if (current.matches(MODULE_CONTAINER_SELECTOR) && hasEntries && headingCount <= 2 && textLength < 20000) return current;
-      }
-      if (fallback) return fallback;
-    }
+    // The lower homepage activity stream is populated asynchronously by
+    // Bangumi's timeline module. #home_tml is a separate right-hand sidebar
+    // (“在刚才”) and must never be treated as the bottom feed.
+    const timelineRoot = document.querySelector('#columnTimelineInnerWrapper');
+    if (!(timelineRoot instanceof HTMLElement)) return [];
 
-    // Bangumi's timeline markup is nested in #tmlContent on current layouts.
-    // Use it only when it is separate from the tabs and publishing composer.
-    const direct = column.querySelector('#tmlContent #timeline, #timeline_home, #homeTimeline, #home_activity, #recent_activity');
-    if (direct instanceof HTMLElement && (!tabs || !direct.contains(tabs)) && (!publishing || !direct.contains(publishing))) return direct;
-    return null;
+    const exact = timelineRoot.querySelector('#tmlContent');
+    if (exact instanceof HTMLElement) return [exact];
+
+    // Conservative fallback: only inspect the official timeline wrapper, and
+    // accept a feed-shaped child. Never fall back to #home_tml or document.body.
+    const fallback = timelineRoot.querySelector('#timeline, .timeline, .homeTimeline, .home_timeline');
+    if (fallback instanceof HTMLElement &&
+        !fallback.matches('#timelineTabs, #SayFrom') &&
+        !fallback.querySelector('#timelineTabs, #SayFrom')) return [fallback];
+    return [];
   }
 
   function applyHomeActivityAndPublishing() {
-    if (settings.homeHideActivityFeed) {
-      const tabs = findHomeActivityTabs();
-      if (tabs) markHidden(tabs, 'home:activity-tabs');
-    }
+    const tabs = findHomeActivityTabs();
+    const publishing = findPublishColumn();
+    const feeds = findHomeOtherActivity();
 
-    if (settings.homeHidePublishingColumn) {
-      const publishing = findPublishColumn();
-      if (publishing) markHidden(publishing, 'home:publishing-column');
-    }
-
+    if (settings.homeHideActivityFeed && tabs) markHidden(tabs, 'home:activity-tabs');
+    if (settings.homeHidePublishingColumn && publishing) markHidden(publishing, 'home:publishing-column');
     if (settings.homeHideOtherActivity) {
-      const feed = findHomeOtherActivity();
-      if (feed) markHidden(feed, 'home:other-activity');
+      feeds.forEach((feed) => markHidden(feed, 'home:other-activity'));
+    }
+
+    // If all three timeline controls are hidden, remove the timeline wrapper
+    // only when the wrapper actually contains the known components. This avoids
+    // leaving a blank timeline shell while never swallowing unrelated homepage
+    // cards or the header navigation.
+    const allBottomCommentsHidden = ['homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity']
+      .every((key) => Boolean(settings[key]));
+    const timelineRoot = document.querySelector('#columnTimelineInnerWrapper');
+    const allTargetsResolved = tabs instanceof HTMLElement && publishing instanceof HTMLElement &&
+      feeds.length > 0 && feeds.every((feed) => feed instanceof HTMLElement);
+    const allTargetsInsideTimeline = allTargetsResolved && [tabs, publishing, ...feeds]
+      .every((target) => timelineRoot instanceof HTMLElement && timelineRoot.contains(target));
+    if (allBottomCommentsHidden && allTargetsInsideTimeline) {
+      // Only remove the wrapper after all three intended child modules have
+      // been positively found inside it. Do not hide an unrelated timeline
+      // shell if Bangumi moves the composer to another region.
+      markHidden(timelineRoot, 'home:bottom-comments-all-hidden');
     }
   }
 
@@ -430,6 +470,13 @@
   }
 
   function applyDockHides() {
+    const dockKeys = ['dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon'];
+    const dockRoot = document.querySelector('#dock');
+    if (dockRoot instanceof HTMLElement && dockKeys.every((key) => Boolean(settings[key]))) {
+      markHidden(dockRoot, 'dock:all-items-hidden');
+      return;
+    }
+
     const controls = new Set();
     const interactiveSelector = 'a, button, [role="button"], [tabindex="0"]';
     for (const root of findDockRoots()) {
@@ -503,8 +550,8 @@
     const onlyContentKey = RULES.channelSettingKey(channel, 'onlyContent');
     const onlyCategories = Boolean(settings[onlyCategoriesKey]);
     const onlyContent = Boolean(settings[onlyContentKey]);
-    const leftColumn = document.querySelector('#columnA, #columnLeft, .columnA');
-    const rightColumn = document.querySelector('#columnB, #columnRight, .columnB');
+    const leftColumn = document.querySelector('#columnSubjectBrowserA, #columnA, #columnLeft, .columnA');
+    const rightColumn = document.querySelector('#columnSubjectBrowserB, #columnB, #columnRight, .columnB');
 
     // The two channel-home display modes are mutually exclusive. If corrupted
     // or synced settings enable both, leave the page unchanged rather than
@@ -516,10 +563,10 @@
     }
 
     const selectorGroups = [
-      ['hideFeatured', ['#columnA .focus', '#columnA .focusList', '#columnA .focus_list', '#columnA .featured_subjects', '#columnA [class*="featured"]']],
-      ['hideLogs', ['#columnA .blog_list', '#columnA .blogList', '#columnA .channel_blog_list', '#columnA .blogListContainer', '#columnA [class*="blogList"]']],
-      ['hideFriends', ['#columnA .friends', '#columnA .friendList', '#columnA .friends_recent_subjects', '#columnA .friendsRecentSubjects', '#columnA [class*="friends"]']],
-      ['hideLatest', ['#columnA .topic_list', '#columnA .discussion_list', '#columnA .latest_discussions', '#columnA .latestTopics', '#columnA [class*="latestDiscussion"]']]
+      ['hideFeatured', ['#columnSubjectBrowserA .focus', '#columnSubjectBrowserA .focusList', '#columnSubjectBrowserA .focus_list', '#columnSubjectBrowserA .featured_subjects', '#columnSubjectBrowserA [class*="featured"]', '#columnA .focus', '#columnA .focusList', '#columnA .focus_list', '#columnA .featured_subjects', '#columnA [class*="featured"]']],
+      ['hideLogs', ['#columnSubjectBrowserA .blog_list', '#columnSubjectBrowserA .blogList', '#columnSubjectBrowserA .channel_blog_list', '#columnSubjectBrowserA .blogListContainer', '#columnSubjectBrowserA [class*="blogList"]', '#columnA .blog_list', '#columnA .blogList', '#columnA .channel_blog_list', '#columnA .blogListContainer', '#columnA [class*="blogList"]']],
+      ['hideFriends', ['#columnSubjectBrowserA .friends', '#columnSubjectBrowserA .friendList', '#columnSubjectBrowserA .friends_recent_subjects', '#columnSubjectBrowserA .friendsRecentSubjects', '#columnSubjectBrowserA [class*="friends"]', '#columnA .friends', '#columnA .friendList', '#columnA .friends_recent_subjects', '#columnA .friendsRecentSubjects', '#columnA [class*="friends"]']],
+      ['hideLatest', ['#columnSubjectBrowserA .topic_list', '#columnSubjectBrowserA .discussion_list', '#columnSubjectBrowserA .latest_discussions', '#columnSubjectBrowserA .latestTopics', '#columnSubjectBrowserA [class*="latestDiscussion"]', '#columnA .topic_list', '#columnA .discussion_list', '#columnA .latest_discussions', '#columnA .latestTopics', '#columnA [class*="latestDiscussion"]']]
     ];
     for (const [field, selectors] of selectorGroups) {
       markBySelectors(RULES.channelSettingKey(channel, field), selectors, `channel-home:${channel}:${field}`);
@@ -538,8 +585,13 @@
   function updateChannelLayoutClasses(context, enabled = true) {
     const root = document.documentElement;
     if (!root) return;
-    root.classList.remove('bgc-channel-only-content', 'bgc-channel-only-categories');
-    if (!enabled || context.kind !== 'channelHome') return;
+    root.classList.remove('bgc-channel-only-content', 'bgc-channel-only-categories', 'bgc-home-fill-progress');
+    if (!enabled) return;
+    if (context.kind === 'home' && settings.homeFillProgressCards) {
+      root.classList.add('bgc-home-fill-progress');
+      return;
+    }
+    if (context.kind !== 'channelHome') return;
     const onlyContent = Boolean(settings[RULES.channelSettingKey(context.channel, 'onlyContent')]);
     const onlyCategories = Boolean(settings[RULES.channelSettingKey(context.channel, 'onlyCategories')]);
     if (onlyContent && !onlyCategories) root.classList.add('bgc-channel-only-content');
@@ -586,7 +638,8 @@
 
   function applyChannelHomeFilters(channel) {
     const allowed = new Set(['hideClassification', 'hideSource', 'hideType', 'hideTime', 'hideTags']);
-    const rightColumn = document.querySelector('#columnB, #columnRight, .columnB') || document;
+    const rightColumn = document.querySelector('#columnSubjectBrowserB, #columnB, #columnRight, .columnB');
+    if (!(rightColumn instanceof HTMLElement)) return;
     for (const heading of headingElements(rightColumn)) {
       const field = RULES.channelFieldForHeading(channel, textOf(heading));
       if (!field || !allowed.has(field)) continue;
@@ -605,13 +658,18 @@
   }
 
   function findCurrentUsername() {
+    // Bangumi's saved pages use absolute profile URLs (https://bangumi.tv/user/<name>),
+    // while some live themes use relative URLs. Normalize both before parsing.
     const anchors = document.querySelectorAll(
-      '#dock a[href^="/user/"], #headerNeue2 a[href^="/user/"], #headerNeue a[href^="/user/"], ' +
-      '#header a[href^="/user/"], a.avatar[href^="/user/"], .userPanel a[href^="/user/"]'
+      '#dock a[href*="/user/"], #headerNeue2 a[href*="/user/"], #headerNeue a[href*="/user/"], ' +
+      '#header a[href*="/user/"], a.avatar[href*="/user/"], .userPanel a[href*="/user/"]'
     );
     for (const anchor of anchors) {
-      const match = anchor.getAttribute('href')?.match(/^\/user\/([\w.-]+)(?:\/|$)/);
-      if (match && !['collections', 'friends', 'groups', 'characters'].includes(match[1])) return match[1];
+      let pathname = '';
+      try { pathname = new URL(anchor.getAttribute('href') || '', location.href).pathname; }
+      catch { continue; }
+      const match = pathname.match(/^\/user\/([\w.-]+)(?:\/|$)/i);
+      if (match && !['collections', 'friends', 'groups', 'characters'].includes(match[1].toLowerCase())) return match[1];
     }
     return null;
   }
@@ -677,22 +735,40 @@
     return RULES.normalizeHeading(label).replace(/[：:]+$/g, '').trim();
   }
 
-  function subjectLeftFieldByLabel(label) {
+  function subjectLeftFieldByLabel(label, type) {
     const normalized = String(label || '').replace(/[：:]/g, '').replace(/\s+/g, '').toLocaleLowerCase();
-    const fields = globalThis.BangumiCleanSubjectLeftFields || [];
-    const aliases = new Map([
-      ['放送开始', 'startDate'], ['播出开始', 'startDate'], ['放送開始', 'startDate'],
-      ['放送星期', 'broadcastDay'], ['播放星期', 'broadcastDay'], ['总作画监督', 'chiefAnimationDirector'],
-      ['道具设计', 'propDesign'], ['人设', 'characterDesign'], ['人物设定', 'characterDesign'],
-      ['官方网站', 'officialWebsite'], ['官网', 'officialWebsite'], ['播放电视台', 'broadcastStation']
-    ]);
-    const alias = aliases.get(normalized);
+    const byType = globalThis.BangumiCleanSubjectLeftFieldsByType || {};
+    const fields = byType[type] || [];
+    const aliasesByType = {
+      anime: new Map([
+        ['放送开始', 'startDate'], ['播出开始', 'startDate'], ['放送開始', 'startDate'],
+        ['放送星期', 'broadcastDay'], ['播放星期', 'broadcastDay'], ['总作画监督', 'chiefAnimationDirector'],
+        ['道具设计', 'propDesign'], ['人设', 'characterDesign'], ['人物设定', 'characterDesign'],
+        ['官方网站', 'officialWebsite'], ['官网', 'officialWebsite'], ['播放电视台', 'broadcastStation']
+      ]),
+      book: new Map([['出版日期', 'releaseDate'], ['发售日期', 'releaseDate'], ['开始日期', 'startDate'], ['结束日期', 'endDate']]),
+      music: new Map([['发售日', 'releaseDate'], ['发行日期', 'releaseDate'], ['作曲者', 'composer'], ['作词者', 'lyricist']]),
+      game: new Map([['开发商', 'developer'], ['发行商', 'publisher'], ['开发', 'developer'], ['发行', 'publisher']]),
+      real: new Map([['上映日期', 'releaseDate'], ['首播', 'startDate'], ['放送开始', 'startDate'], ['制片国家/地区', 'region'], ['国家地区', 'region'], ['平台', 'platform']]),
+      person: new Map([['中文名', 'chineseName'], ['日文名', 'aliases']])
+    };
+    const alias = aliasesByType[type]?.get(normalized);
     if (alias) return fields.find((field) => field.key === alias) || null;
     return fields.find((field) => field.label.replace(/[：:]/g, '').replace(/\s+/g, '').toLocaleLowerCase() === normalized) || null;
   }
 
+  function subjectLeftInfoRoot(type) {
+    return type === 'person'
+      ? document.querySelector('#columnCrtA')
+      : document.querySelector('#columnSubjectHomeA');
+  }
+
   function applySubjectLeftInfo() {
-    const infoBox = document.querySelector('#infobox');
+    const type = subjectPageType();
+    if (!type) return;
+    const root = subjectLeftInfoRoot(type);
+    if (!(root instanceof HTMLElement)) return;
+    const infoBox = root.querySelector('#infobox');
     if (!(infoBox instanceof HTMLElement)) return;
     const items = [...infoBox.children].filter((node) => node instanceof HTMLElement && node.tagName.toLowerCase() === 'li');
     if (!items.length) return;
@@ -700,20 +776,23 @@
     const mapped = items.map((node, index) => ({
       node,
       index,
-      field: subjectLeftFieldByLabel(subjectInfoLabel(node))
+      field: subjectLeftFieldByLabel(subjectInfoLabel(node), type)
     }));
+    const orderKey = `subjectLeftOrder_${type}`;
+    const pinnedKey = `subjectLeftPinned_${type}`;
+    const order = Array.isArray(settings[orderKey]) ? settings[orderKey] : DEFAULTS[orderKey];
+    const rank = new Map((Array.isArray(order) ? order : []).map((key, index) => [key, index]));
+    const pinned = new Set(Array.isArray(settings[pinnedKey]) ? settings[pinnedKey] : []);
+
     for (const entry of mapped) {
       if (!entry.field) continue;
-      const key = `subjectLeftHide_${entry.field.key}`;
-      if (settings[key]) markHidden(entry.node, `subject-left:${entry.field.key}`);
+      const key = subjectLeftSettingKey(type, entry.field.key);
+      if (settings[key]) markHidden(entry.node, `subject-left:${type}:${entry.field.key}`);
     }
 
-    const order = Array.isArray(settings.subjectLeftOrder) ? settings.subjectLeftOrder : DEFAULTS.subjectLeftOrder;
-    const rank = new Map(order.map((key, index) => [key, index]));
-    const pinned = new Set(Array.isArray(settings.subjectLeftPinned) ? settings.subjectLeftPinned : []);
     const desired = [...mapped].sort((a, b) => {
-      const keyA = a.field ? `subjectLeftHide_${a.field.key}` : null;
-      const keyB = b.field ? `subjectLeftHide_${b.field.key}` : null;
+      const keyA = a.field ? subjectLeftSettingKey(type, a.field.key) : null;
+      const keyB = b.field ? subjectLeftSettingKey(type, b.field.key) : null;
       const pinA = keyA && pinned.has(keyA) ? 0 : 1;
       const pinB = keyB && pinned.has(keyB) ? 0 : 1;
       if (pinA !== pinB) return pinA - pinB;
@@ -722,61 +801,58 @@
       return rankA - rankB || a.index - b.index;
     });
 
-    // Only reorder if enough Bangumi infobox rows are recognized. Unknown rows
-    // remain stable at the end; no external/server-side information is changed.
-    if (mapped.filter((entry) => entry.field).length < 2) return;
-    const currentLis = [...infoBox.children].filter((node) => node instanceof HTMLElement && node.tagName.toLowerCase() === 'li');
-    const desiredLis = desired.map((entry) => entry.node);
-    if (!currentLis.every((node, index) => node === desiredLis[index])) {
-      // The common Bangumi infobox is a list. Only move direct <li> children;
-      // if a theme mixes other element types into #infobox, leave its order alone.
-      if ([...infoBox.children].every((node) => node instanceof HTMLElement && node.tagName.toLowerCase() === 'li')) {
+    // Unknown rows stay in the infobox and retain their relative order at the
+    // end. Reorder only if the page has enough positively identified fields.
+    if (mapped.filter((entry) => entry.field).length >= 2 &&
+        [...infoBox.children].every((node) => node instanceof HTMLElement && node.tagName.toLowerCase() === 'li')) {
+      const desiredLis = desired.map((entry) => entry.node);
+      const currentLis = [...infoBox.children];
+      if (!currentLis.every((node, index) => node === desiredLis[index])) {
         const fragment = document.createDocumentFragment();
         desiredLis.forEach((node) => fragment.appendChild(node));
         infoBox.appendChild(fragment);
       }
     }
 
-    const specialUnits = [];
-    for (const heading of headingElements()) {
-      const key = RULES.subjectSettingForHeading(textOf(heading));
-      if (!['hideSubjectCatalogs', 'hideWhoWatching'].includes(key)) continue;
-      const section = findSubjectSpecialContainer(heading, key);
-      if (section && section !== infoBox && !specialUnits.some((unit) => unit.element === section)) {
-        specialUnits.push({ key, element: section });
-      }
+    // Bangumi's actual archived structure uses three direct sibling modules:
+    // metadata, recommendation and collection/watchers. The person page uses
+    // #crtPanelCollect; media pages use #subjectPanelCollect. Only these three
+    // direct children are eligible for ordering, preserving all other siblings.
+    const infoUnit = type === 'person'
+      ? root.querySelector(':scope > .infobox')
+      : root.querySelector(':scope > #bangumiInfo');
+    const recommendation = root.querySelector(':scope > #subjectPanelIndex');
+    const who = type === 'person'
+      ? root.querySelector(':scope > #crtPanelCollect')
+      : root.querySelector(':scope > #subjectPanelCollect');
+    const specialUnits = [
+      { key: subjectSpecialSettingKey(type, 'recommendation'), element: recommendation },
+      { key: subjectSpecialSettingKey(type, 'whoWatching'), element: who }
+    ];
+    for (const unit of specialUnits) {
+      if (unit.element instanceof HTMLElement && settings[unit.key]) markHidden(unit.element, `subject-left:${type}:${unit.key}`);
     }
-    if (specialUnits.length === 2) {
-      const parent = specialUnits[0].element.parentElement;
-      if (parent && parent === specialUnits[1].element.parentElement && parent === infoBox.parentElement && !isLayoutRoot(parent)) {
-        const units = [...specialUnits, { key: 'subjectInfoBox', element: infoBox }];
-        const unitRank = new Map(order.map((key, index) => [key, index]));
-        units.sort((a, b) => {
-          const keyA = a.key === 'subjectInfoBox' ? (order[2] || 'subjectInfoBox') : a.key;
-          const keyB = b.key === 'subjectInfoBox' ? (order[2] || 'subjectInfoBox') : b.key;
-          const pinA = pinned.has(a.key) ? 0 : 1;
-          const pinB = pinned.has(b.key) ? 0 : 1;
-          if (pinA !== pinB) return pinA - pinB;
-          return (unitRank.get(keyA) ?? Number.MAX_SAFE_INTEGER) - (unitRank.get(keyB) ?? Number.MAX_SAFE_INTEGER);
-        });
-        const desiredElements = units.map((unit) => unit.element);
-        const currentElements = [...parent.children].filter((element) => desiredElements.includes(element));
-        const alreadyOrdered = currentElements.length === desiredElements.length
-          && currentElements.every((element, index) => element === desiredElements[index]);
-        if (!alreadyOrdered) {
-          // Preserve each module's slot and all unrelated siblings. The order
-          // comparison above prevents MutationObserver from re-running a
-          // no-op reorder forever after the new order has been applied.
-          const original = [...desiredElements].sort((a, b) => {
-            if (a === b) return 0;
-            return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-          });
-          const markers = original.map(() => document.createComment('bgc-left-order'));
-          original.forEach((element, index) => parent.replaceChild(markers[index], element));
-          desiredElements.forEach((element, index) => parent.replaceChild(element, markers[index]));
-        }
-      }
-    }
+
+    const movable = [
+      { key: subjectLeftSettingKey(type, mapped.find((entry) => entry.field)?.field?.key || 'information'), element: infoUnit },
+      ...specialUnits
+    ].filter((unit) => unit.element instanceof HTMLElement && unit.element.parentElement === root);
+    if (movable.length < 2) return;
+    const desiredUnits = [...movable].sort((a, b) => {
+      const pinA = pinned.has(a.key) ? 0 : 1;
+      const pinB = pinned.has(b.key) ? 0 : 1;
+      if (pinA !== pinB) return pinA - pinB;
+      return (rank.get(a.key) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.key) ?? Number.MAX_SAFE_INTEGER);
+    });
+    const original = [...movable].sort((a, b) => {
+      if (a.element === b.element) return 0;
+      return a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    const currentOrder = [...root.children].filter((child) => original.some((unit) => unit.element === child));
+    if (currentOrder.length === desiredUnits.length && currentOrder.every((node, index) => node === desiredUnits[index].element)) return;
+    const markers = original.map(() => document.createComment('bgc-subject-left-order'));
+    original.forEach((unit, index) => root.replaceChild(markers[index], unit.element));
+    desiredUnits.forEach((unit, index) => root.replaceChild(unit.element, markers[index]));
   }
 
   function applySubjectModules() {
@@ -786,18 +862,15 @@
       markBySelectors(settingKey, selectors, `subject:${category}`);
     }
 
-    for (const heading of headingElements()) {
-      const settingKey = RULES.subjectSettingForHeading(textOf(heading));
-      if (!settingKey || !settings[settingKey]) continue;
-      const isSpecial = settingKey === 'hideSubjectCatalogs' || settingKey === 'hideWhoWatching';
-      const section = isSpecial ? findSubjectSpecialContainer(heading, settingKey) : findSectionContainer(heading);
-      if (!section || section === document.body || section === document.documentElement) continue;
-      const protectedPersonalControls = isSpecial
-        ? (section.matches(PERSONAL_CONTROL_ROOTS) || Boolean(section.querySelector(PERSONAL_CONTROL_ROOTS)))
-        : (hasPersonalControls(section) || section.matches(PERSONAL_CONTROL_ROOTS));
-      if (protectedPersonalControls) continue;
-      markHidden(section, `subject:${settingKey}`);
-    }
+    // Recommendation and who-reads/watches/listens/plays are managed by the
+    // per-entity left-sidebar settings, not by the global community switches.
+  }
+
+  function applySubjectShareHide() {
+    if (!settings.hideShare) return;
+    document.querySelectorAll('#panelInterestWrapper .shareBtn').forEach((element) => {
+      if (element instanceof HTMLElement) markHidden(element, 'subject:share');
+    });
   }
 
   function isInsidePersonalControl(element) {
@@ -884,19 +957,33 @@
   }
 
   function applyNavigationHides() {
-    const navRoots = document.querySelectorAll('#headerNeue2, #headerNeue, #header, #menu, #navMenu, nav.siteNav, .mainNav');
-    if (!navRoots.length) return;
-    for (const root of navRoots) {
-      root.querySelectorAll('a').forEach((anchor) => {
+    const navRoot = document.querySelector('#headerNeue2 #navMenuNeue');
+    if (navRoot instanceof HTMLElement) {
+      // Match only the top-level anchors. Child submenu links must not resolve
+      // to their parent's setting, otherwise a category's hover menu can vanish.
+      navRoot.querySelectorAll(':scope > li > a[href]').forEach((anchor) => {
         let url;
         try { url = new URL(anchor.getAttribute('href') || '', location.origin); } catch { return; }
         const path = url.pathname;
         const label = textOf(anchor).replace(/[›»>]+$/, '').trim();
-        const rule = NAV_ITEMS.find((item) => item.path?.test(path) || (!item.path && item.text.test(label)) || item.text.test(label));
+        const rule = NAV_ITEMS.find((item) => item.path?.test(path) || item.text.test(label));
         if (!rule || !settings[rule.key]) return;
-        const item = anchor.closest('li') || anchor.parentElement;
-        if (item && root.contains(item)) markHidden(item, `nav:${rule.key}`);
+        const item = anchor.closest(':scope > li') || anchor.parentElement;
+        if (item instanceof HTMLElement && item.parentElement === navRoot) {
+          markHidden(item, `nav:${rule.key}`);
+        }
       });
+    }
+
+    if (settings.navHideSearch) {
+      const searchNodes = document.querySelectorAll('#headerNeue2 #headerSearchWrapper, #headerNeue2 label.search-menu-compact');
+      searchNodes.forEach((search) => { if (search instanceof HTMLElement) markHidden(search, 'nav:search'); });
+    }
+    if (settings.navHideProfile) {
+      // The actual Bangumi header avatar is inside .idBadgerNeue. Hide only
+      // its avatar link, not the complete account menu or the Dock profile.
+      const avatar = document.querySelector('#headerNeue2 .idBadgerNeue > a.avatar[href*="/user/"]');
+      if (avatar instanceof HTMLElement) markHidden(avatar, 'nav:profile');
     }
   }
 
@@ -1060,6 +1147,9 @@
       applySubjectNavigationHides();
       applyPublicRatingHides();
       applySubjectModules();
+      applySubjectShareHide();
+      applySubjectLeftInfo();
+    } else if (context.kind === 'person') {
       applySubjectLeftInfo();
     } else {
       filterRunId += 1;
@@ -1085,7 +1175,7 @@
   function releaseBootIfReady() {
     if (!settingsLoaded || !domReady) return;
     applySettings(true);
-    document.documentElement?.classList.remove('bgc-boot', 'bgc-kind-home', 'bgc-kind-browser', 'bgc-kind-channel-home', 'bgc-kind-subject', 'bgc-kind-other');
+    document.documentElement?.classList.remove('bgc-boot', 'bgc-kind-home', 'bgc-kind-browser', 'bgc-kind-channel-home', 'bgc-kind-subject', 'bgc-kind-person', 'bgc-kind-other');
   }
 
   function migrateLegacySettings(stored) {

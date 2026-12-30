@@ -118,6 +118,19 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
   cursor: pointer;
   list-style-position: inside;
 }
+.accordion summary::-webkit-details-marker { display: none; }
+.accordion summary::marker { content: ''; }
+.accordion summary::before {
+  content: '▶';
+  display: inline-block;
+  flex: 0 0 9px;
+  color: #fff;
+  font-size: 9px;
+  line-height: 1;
+  transform-origin: 42% 50%;
+  transition: transform .14s ease;
+}
+.accordion[open] > summary::before { transform: rotate(90deg); }
 .accordion[open] > summary { margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .summary-with-hint { justify-content: space-between; }
 .summary-title { flex: 0 1 auto; }
@@ -267,8 +280,8 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .general-section { margin: 12px 0 15px; }
 .nav-settings-row { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 5px; }
 .nav-chip { flex: 1 1 0; min-width: 0; padding: 6px 3px; font-size: 10px; white-space: nowrap; }
-.nav-secondary-row { margin-top: 6px; justify-content: flex-start; }
-.nav-secondary-row .nav-chip { flex: 0 1 auto; min-width: 62px; padding: 5px 8px; font-size: 9px; }
+.nav-secondary-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px; gap: 4px; }
+.nav-secondary-row .nav-chip { min-width: 0; width: 100%; padding: 5px 2px; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
 .appearance {
   display: flex;
   align-items: center;
@@ -288,7 +301,7 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .theme-choice.active { border-color: var(--pink); background: color-mix(in srgb, var(--pink) 17%, var(--surface)); color: var(--ink); }
 .rating-note { margin: 4px 4px 12px; color: var(--muted); font-size: 10px; line-height: 1.55; }
 .subject-quick-title { margin: 11px 2px 6px; color: var(--muted); font-size: 10px; font-weight: 760; }
-.subject-quick-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 9px; }
+.subject-quick-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 9px; }
 .quick-chip { width: 100%; min-height: 34px; font-size: 10px; font-weight: 650; }
 .nine-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .nine-chip { min-height: 35px; width: 100%; border-radius: 8px; font-weight: 620; }

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bangumi 清爽计划",
   "short_name": "Bangumi Clean",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Bangumi 清爽计划：按主页、作品、媒体频道首页和 /browser 列表分别过滤内容，保留个人收藏与评分操作。",
   "minimum_chrome_version": "111",
   "permissions": [

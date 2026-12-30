@@ -3,7 +3,8 @@
 
   const defaults = globalThis.BangumiCleanDefaults;
   const rules = globalThis.BangumiCleanModuleRules;
-  const subjectFields = globalThis.BangumiCleanSubjectLeftFields || [];
+  const subjectFieldsByType = globalThis.BangumiCleanSubjectLeftFieldsByType || {};
+  const subjectTypes = ['anime', 'book', 'music', 'game', 'real', 'person'];
   const current = { ...defaults };
 
   const enabledInput = document.querySelector('#enabled');
@@ -19,9 +20,11 @@
   const channelHomeSummary = document.querySelector('#channelHomeSummary');
   const subjectLeftList = document.querySelector('#subjectLeftList');
   const subjectLeftSearch = document.querySelector('#subjectLeftSearch');
+  const subjectLeftTypeInput = document.querySelector('#subjectLeftType');
   const status = document.querySelector('#status');
 
   let activeChannel = 'anime';
+  let activeSubjectType = 'anime';
   let saveTimer = null;
   let draggedLeftKey = null;
 
@@ -72,13 +75,14 @@
     ['navHideGame', '游戏'], ['navHideReal', '三次元']
   ];
   const NAV_SECONDARY = [
-    ['navHidePeople', '人物'], ['navHideRakuen', '超展开'], ['navHideGroup', '小组'], ['navHideExplore', '探索']
+    ['navHidePeople', '人物'], ['navHideRakuen', '超展开'], ['navHideGroup', '小组'],
+    ['navHideExplore', '探索'], ['navHideSearch', '搜索'], ['navHideProfile', '个人']
   ];
   const FOOTER_ITEMS = [
     ['footerHideAll', '屏蔽页脚', '隐藏页面底部的整个 Bangumi 页脚区域。']
   ];
   const SUBJECT_QUICK = [
-    ['hideReviews', '评论 / 长评'], ['hideDiscussion', '讨论版'], ['hideComments', '吐槽箱']
+    ['hideReviews', '评论 / 长评'], ['hideDiscussion', '讨论版'], ['hideComments', '吐槽箱'], ['hideShare', '分享']
   ];
   const SUBJECT_NAV_ITEMS = [
     ['subjectTabHideChapters', '章节'], ['subjectTabHideCharacters', '角色'], ['subjectTabHideStaff', '制作人员'],
@@ -213,11 +217,11 @@
 
     filterSettings.replaceChildren();
     for (const [field, label] of FILTER_FIELDS) {
-      filterSettings.append(toggleRow(channelKey(activeChannel, field), label, '筛选'));
+      filterSettings.append(toggleRow(channelKey(activeChannel, field), label));
     }
 
     cardRatingSettings.replaceChildren(
-      toggleRow(channelKey(activeChannel, 'hideCardRatings'), '公开卡片评分')
+      toggleRow(channelKey(activeChannel, 'hideCardRatings'), '屏蔽卡片评分')
     );
     minScoreInput.value = Number(current[channelKey(activeChannel, 'minScore')]) || 0;
     minCountInput.value = Number(current[channelKey(activeChannel, 'minRatingCount')]) || 0;
@@ -251,12 +255,15 @@
   function updateHomeMaster() {
     const allHidden = HOME_ALL_KEYS.every((key) => Boolean(current[key]));
     const homeMaster = document.querySelector('#homeMaster');
-    homeMaster.replaceChildren(toggleRow('__homeCleanMode', '首页清爽模式', '点亮时隐藏首页右侧整栏，并启用上方各项净化；可再单独调整。', 'toggle-row home-master-row'));
+    homeMaster.replaceChildren(toggleRow('__homeCleanMode', '首页清爽模式', '', 'toggle-row home-master-row'));
     const row = homeMaster.querySelector('[data-setting="__homeCleanMode"]');
     row.removeAttribute('data-setting');
     row.dataset.homeMaster = 'true';
     row.classList.toggle('active', allHidden);
     row.setAttribute('aria-pressed', String(allHidden));
+
+    const fillCards = document.querySelector('#homeFillCards');
+    fillCards.replaceChildren(toggleRow('homeFillProgressCards', '铺满卡片', '', 'toggle-row home-master-row'));
   }
 
   function renderHome() {
@@ -281,21 +288,42 @@
     renderSubjectLeftList();
   }
 
+  function currentSubjectFields() {
+    return subjectFieldsByType[activeSubjectType] || subjectFieldsByType.anime || [];
+  }
+
+  function subjectLeftOrderKey(type = activeSubjectType) { return `subjectLeftOrder_${type}`; }
+  function subjectLeftPinnedKey(type = activeSubjectType) { return `subjectLeftPinned_${type}`; }
+  function subjectLeftHideKey(type, field) { return `subjectLeftHide_${type}_${field}`; }
+
   function normalizedLeftOrder() {
-    const known = ['hideSubjectCatalogs', 'hideWhoWatching', ...subjectFields.map((field) => `subjectLeftHide_${field.key}`)];
-    const stored = Array.isArray(current.subjectLeftOrder) ? current.subjectLeftOrder : [];
+    const type = activeSubjectType;
+    const fields = currentSubjectFields();
+    const known = [
+      ...fields.map((field) => subjectLeftHideKey(type, field.key)),
+      `subjectLeftHide_${type}_recommendation`,
+      `subjectLeftHide_${type}_whoWatching`
+    ];
+    const stored = Array.isArray(current[subjectLeftOrderKey(type)]) ? current[subjectLeftOrderKey(type)] : [];
     const filtered = stored.filter((key, index) => known.includes(key) && stored.indexOf(key) === index);
     return [...filtered, ...known.filter((key) => !filtered.includes(key))];
   }
 
   function renderSubjectLeftList() {
+    activeSubjectType = subjectTypes.includes(subjectLeftTypeInput.value) ? subjectLeftTypeInput.value : 'anime';
+    subjectLeftTypeInput.value = activeSubjectType;
+    const type = activeSubjectType;
     const query = String(subjectLeftSearch.value || '').trim().toLocaleLowerCase();
     const order = normalizedLeftOrder();
-    const pinned = new Set(Array.isArray(current.subjectLeftPinned) ? current.subjectLeftPinned : []);
-    const fieldMap = new Map(subjectFields.map((field) => [`subjectLeftHide_${field.key}`, field]));
+    const pinnedKey = subjectLeftPinnedKey(type);
+    const pinned = new Set(Array.isArray(current[pinnedKey]) ? current[pinnedKey] : []);
+    const fields = currentSubjectFields();
+    const fieldMap = new Map(fields.map((field) => [subjectLeftHideKey(type, field.key), field]));
+    const recommendationKey = `subjectLeftHide_${type}_recommendation`;
+    const whoKey = `subjectLeftHide_${type}_whoWatching`;
     const specialMap = new Map([
-      ['hideSubjectCatalogs', { label: '推荐', detail: '原“推荐本条目的目录”；沿用现有隐藏规则。' }],
-      ['hideWhoWatching', { label: '谁在看', detail: '原“谁看 / 读 / 听 / 玩”；沿用现有隐藏规则。' }]
+      [recommendationKey, { label: '推荐', detail: '推荐本条目的目录。' }],
+      [whoKey, { label: type === 'person' ? '谁收藏了' : '谁在看', detail: type === 'person' ? '谁收藏了这个人物。' : '谁在读、看、听或玩。' }]
     ]);
     const sorted = order.sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a)));
     subjectLeftList.replaceChildren();
@@ -318,9 +346,9 @@
       pin.setAttribute('aria-label', pin.title);
       pin.textContent = '⌖';
       pin.addEventListener('click', () => {
-        const next = new Set(Array.isArray(current.subjectLeftPinned) ? current.subjectLeftPinned : []);
+        const next = new Set(Array.isArray(current[pinnedKey]) ? current[pinnedKey] : []);
         if (next.has(key)) next.delete(key); else next.add(key);
-        void save({ subjectLeftPinned: [...next] }).then(renderSubjectLeftList);
+        void save({ [pinnedKey]: [...next] }).then(renderSubjectLeftList);
       });
 
       const label = document.createElement('span');
@@ -369,7 +397,7 @@
         next.splice(fromIndex, 1);
         next.splice(toIndex, 0, from);
         draggedLeftKey = null;
-        void save({ subjectLeftOrder: next }).then(renderSubjectLeftList);
+        void save({ [subjectLeftOrderKey(type)]: next }).then(renderSubjectLeftList);
       });
 
       row.append(pin, label, hide, drag);
@@ -475,6 +503,7 @@
   });
 
   subjectLeftSearch.addEventListener('input', renderSubjectLeftList);
+  subjectLeftTypeInput.addEventListener('change', renderSubjectLeftList);
 
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => void save({ theme: button.dataset.themeChoice }));
@@ -496,8 +525,12 @@
     Object.assign(current, defaults, stored || {});
     if (!('footerHideAll' in (stored || {}))) current.footerHideAll = Boolean((stored || {}).footerHideAbout ?? defaults.footerHideAll);
     normalizeStoredChannelModes();
-    if (!Array.isArray(current.subjectLeftOrder)) current.subjectLeftOrder = [...defaults.subjectLeftOrder];
-    if (!Array.isArray(current.subjectLeftPinned)) current.subjectLeftPinned = [...defaults.subjectLeftPinned];
+    for (const type of subjectTypes) {
+      const orderKey = subjectLeftOrderKey(type);
+      const pinnedKey = subjectLeftPinnedKey(type);
+      if (!Array.isArray(current[orderKey])) current[orderKey] = [...defaults[orderKey]];
+      if (!Array.isArray(current[pinnedKey])) current[pinnedKey] = [...defaults[pinnedKey]];
+    }
     renderAll();
   }).catch(() => {
     renderAll();

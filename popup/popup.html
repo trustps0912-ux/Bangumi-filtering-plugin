@@ -93,12 +93,21 @@
       <div class="section-heading">
         <div><h1>首页</h1><p>只作用于 Bangumi 首页，不影响频道页和作品详情页。</p></div>
       </div>
-      <div id="homeMaster" class="setting-list"></div>
-      <div class="home-top-controls setting-list">
-        <div id="homeActivityFeed"></div>
-        <div id="homePublishingColumn"></div>
-        <div id="homeOtherActivity"></div>
+      <div class="home-mode-row" aria-label="首页显示模式">
+        <div id="homeMaster" class="home-mode-cell"></div>
+        <div id="homeFillCards" class="home-mode-cell"></div>
       </div>
+      <details class="accordion home-bottom-comments" open>
+        <summary class="summary-with-hint">
+          <span class="summary-title">底部评论</span>
+          <small class="summary-hint">独立控制首页底部时间线、发表栏目和他人动态。</small>
+        </summary>
+        <div class="home-top-controls setting-list">
+          <div id="homeActivityFeed"></div>
+          <div id="homePublishingColumn"></div>
+          <div id="homeOtherActivity"></div>
+        </div>
+      </details>
       <details class="accordion home-right-accordion" open>
         <summary class="summary-with-hint">
           <span class="summary-title">首页右侧</span>
@@ -137,18 +146,24 @@
         <div id="subjectNavigationSettings" class="nine-grid"></div>
       </details>
 
-      <details class="accordion subject-sidebar-accordion" open>
-        <summary class="summary-with-hint">
-          <span class="summary-title">左侧详细底部栏</span>
-          <small class="summary-hint">推荐和谁在看沿用原规则。<br>其他信息优先排序，屏蔽为辅助。</small>
-        </summary>
+      <section class="accordion subject-sidebar-section">
         <div class="subject-left-list-heading">
-          <strong>左边详细栏目</strong>
+          <strong>左侧详细栏目</strong>
+          <select id="subjectLeftType" class="subject-left-type" aria-label="作品左侧栏目类型">
+            <option value="anime">动画</option>
+            <option value="book">书籍</option>
+            <option value="music">音乐</option>
+            <option value="game">游戏</option>
+            <option value="real">三次元</option>
+            <option value="person">人物</option>
+          </select>
+        </div>
+        <div class="subject-left-search-row">
           <input id="subjectLeftSearch" type="search" placeholder="搜索栏目名称并快速定位" autocomplete="off">
         </div>
         <div class="left-list-hint">图钉：置顶　·　右侧开关：屏蔽　·　三横线：拖动排序</div>
         <div id="subjectLeftList" class="subject-left-list"></div>
-      </details>
+      </section>
     </section>
 
     <section id="tab-general" class="tab-panel" hidden>
@@ -183,7 +198,7 @@
     <footer class="footer">
       <button id="resetDefaults" class="reset-button" type="button">恢复默认</button>
       <div class="footer-meta">
-        <span>v0.2.5 · 设置即时保存</span>
+        <span>v0.2.6 · 设置即时保存</span>
         <span class="status" id="status">设置已保存</span>
       </div>
     </footer>

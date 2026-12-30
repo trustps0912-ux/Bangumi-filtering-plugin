@@ -11,7 +11,8 @@
     hideRating: true,
     hideReviews: true,
     hideSubjectCatalogs: true,
-    hideWhoWatching: true,
+    hideWhoWatching: false,
+    hideShare: true,
 
     // Homepage modules are independent. True means "hide this module".
     // Internal clean-home rule: hide the community yearbook automatically;
@@ -35,6 +36,7 @@
     homeHideActivityFeed: true,
     homeHidePublishingColumn: true,
     homeHideOtherActivity: true,
+    homeFillProgressCards: false,
 
     // Subject-page secondary navigation: only the three community tabs are hidden by default.
     subjectTabHideChapters: false,
@@ -64,7 +66,9 @@
     navHidePeople: false,
     navHideRakuen: false,
     navHideGroup: false,
-    navHideExplore: false
+    navHideExplore: false,
+    navHideSearch: false,
+    navHideProfile: false
   };
 
   const subjectLeftFields = [
@@ -90,13 +94,66 @@
     ['production', '製作'], ['aliases', '别名'], ['broadcastStation', '播放电视台'], ['copyright', 'Copyright'],
     ['musicProductionCooperation', '音乐制作协力'], ['links', '链接'], ['officialWebsite', '官方网站']
   ];
-  globalThis.BangumiCleanSubjectLeftFields = Object.freeze(subjectLeftFields.map(([key, label]) => Object.freeze({ key, label })));
+  const subjectLeftFieldsByType = {
+    anime: subjectLeftFields,
+    book: [
+      ['chineseName', '中文名'], ['episodeCount', '话数'], ['aliases', '别名'], ['volumeCount', '册数'],
+      ['author', '作者'], ['publisher', '出版社'], ['serialMagazine', '连载杂志'], ['releaseDate', '发售日'],
+      ['startDate', '开始'], ['endDate', '结束'], ['edition', '版本'], ['links', '链接']
+    ],
+    music: [
+      ['artist', '艺术家'], ['composer', '作曲'], ['lyricist', '作词'], ['arranger', '编曲'],
+      ['versionTraits', '版本特性'], ['releaseDate', '发售日期'], ['price', '价格'], ['duration', '播放时长'],
+      ['discCount', '碟片数量'], ['label', '厂牌'], ['aliases', '别名'], ['links', '链接']
+    ],
+    game: [
+      ['originalWork', '原作'], ['director', '导演'], ['originalArt', '原画'], ['music', '音乐'],
+      ['aliases', '别名'], ['links', '链接'], ['officialWebsite', '官方网站'], ['developer', '开发'],
+      ['publisher', '发行'], ['producer', '制作人'], ['platform', '平台'], ['gameType', '游戏类型'],
+      ['players', '游玩人数'], ['releaseDate', '发行日期'], ['price', '售价']
+    ],
+    real: [
+      ['chineseName', '中文名'], ['originalWork', '原作'], ['director', '导演'], ['cinematography', '摄影'],
+      ['editing', '剪辑'], ['promotion', '宣传'], ['executiveProducer', '执行制片人'], ['producers', '制片人'],
+      ['actors', '主演'], ['supportingActors', '配角'], ['episodeCount', '集数'], ['startDate', '开始'],
+      ['screenwriter', '编剧'], ['types', '类型'], ['region', '国家/地区'], ['language', '语言'],
+      ['platform', '在线播放平台'], ['network', '电视台'], ['imdbId', 'imdb_id'], ['aliases', '别名']
+    ],
+    person: [
+      ['chineseName', '简体中文名'], ['aliases', '别名'], ['gender', '性别'], ['birthday', '生日'],
+      ['bloodType', '血型'], ['height', '身高'], ['weight', '体重'], ['links', '链接']
+    ]
+  };
 
-  // Bangumi's recommended directory and watcher list belong after the normal
-  // infobox metadata in the default order. Users may pin or drag them upward.
+  const frozenSubjectLeftFieldsByType = Object.freeze(Object.fromEntries(
+    Object.entries(subjectLeftFieldsByType).map(([type, fields]) => [
+      type,
+      Object.freeze(fields.map(([key, label]) => Object.freeze({ key, label })))
+    ])
+  ));
+  globalThis.BangumiCleanSubjectLeftFields = frozenSubjectLeftFieldsByType.anime;
+  globalThis.BangumiCleanSubjectLeftFieldsByType = frozenSubjectLeftFieldsByType;
+
+  // Each entity category owns its own infobox hide flags, order and pinned
+  // entries. Recommendation and watcher/favorite modules are visible by default
+  // and remain after the normal metadata unless the user reorders them.
   defaults.subjectLeftOrder = [...subjectLeftFields.map(([key]) => `subjectLeftHide_${key}`), 'hideSubjectCatalogs', 'hideWhoWatching'];
   defaults.subjectLeftPinned = [];
   for (const [key] of subjectLeftFields) defaults[`subjectLeftHide_${key}`] = false;
+
+  for (const [type, fields] of Object.entries(subjectLeftFieldsByType)) {
+    const specialRecommendation = `subjectLeftHide_${type}_recommendation`;
+    const specialWho = `subjectLeftHide_${type}_whoWatching`;
+    defaults[specialRecommendation] = false;
+    defaults[specialWho] = false;
+    defaults[`subjectLeftOrder_${type}`] = [
+      ...fields.map(([key]) => `subjectLeftHide_${type}_${key}`), specialRecommendation, specialWho
+    ];
+    defaults[`subjectLeftPinned_${type}`] = [];
+    // The default detail view keeps only the two final community blocks visible.
+    // Individual metadata rows can be enabled by turning their hide switch off.
+    for (const [key] of fields) defaults[`subjectLeftHide_${type}_${key}`] = true;
+  }
 
   const channelDefaults = {
     hideFeatured: false,

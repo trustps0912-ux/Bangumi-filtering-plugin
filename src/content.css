@@ -70,9 +70,10 @@ html.bgc-boot.bgc-kind-browser #browserItemList .ratingInfo {
 }
 
 /* Homepage sidebar is held until stored per-module settings are ready. */
-html.bgc-boot.bgc-kind-home #columnB .sideBlock,
-html.bgc-boot.bgc-kind-home #columnB .sideblock,
-html.bgc-boot.bgc-kind-home #columnB .sidebar-module { visibility: hidden; }
+html.bgc-boot.bgc-kind-home #columnHomeB .sideBlock,
+html.bgc-boot.bgc-kind-home #columnHomeB .sideblock,
+html.bgc-boot.bgc-kind-home #columnHomeB .sidebar-module,
+html.bgc-boot.bgc-kind-home #columnHomeB { visibility: hidden; }
 
 /* Footer waits for settings hydration to avoid showing content that is configured as hidden. */
 html.bgc-boot #footer .col, html.bgc-boot #footer .column,
@@ -81,11 +82,13 @@ html.bgc-boot footer .col, html.bgc-boot footer .column { visibility: hidden; }
 
 /* Mutually-exclusive channel landing-page display modes.
    These classes are only added for /anime, /book, /music, /game and /real. */
+html.bgc-channel-only-content #columnSubjectBrowserB,
 html.bgc-channel-only-content #columnB,
 html.bgc-channel-only-content #columnRight,
 html.bgc-channel-only-content .columnB {
   display: none !important;
 }
+html.bgc-channel-only-content #columnSubjectBrowserA,
 html.bgc-channel-only-content #columnA,
 html.bgc-channel-only-content #columnLeft,
 html.bgc-channel-only-content .columnA {
@@ -94,11 +97,13 @@ html.bgc-channel-only-content .columnA {
   max-width: none !important;
   margin-right: 0 !important;
 }
+html.bgc-channel-only-categories #columnSubjectBrowserA,
 html.bgc-channel-only-categories #columnA,
 html.bgc-channel-only-categories #columnLeft,
 html.bgc-channel-only-categories .columnA {
   display: none !important;
 }
+html.bgc-channel-only-categories #columnSubjectBrowserB,
 html.bgc-channel-only-categories #columnB,
 html.bgc-channel-only-categories #columnRight,
 html.bgc-channel-only-categories .columnB {
@@ -106,4 +111,43 @@ html.bgc-channel-only-categories .columnB {
   width: 100% !important;
   max-width: none !important;
   margin-left: 0 !important;
+}
+
+
+/* Home: expand the user's progress manager without enabling or disabling clean mode. */
+html.bgc-home-fill-progress #main > .columns:has(> #columnHomeA) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+html.bgc-home-fill-progress #columnHomeA,
+html.bgc-home-fill-progress #columnHomeB {
+  float: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+html.bgc-home-fill-progress #prgManager,
+html.bgc-home-fill-progress #prgManagerMain,
+html.bgc-home-fill-progress #prgManagerMain > .column,
+html.bgc-home-fill-progress #cloumnSubjectInfo {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: none !important;
+  float: none !important;
+}
+html.bgc-home-fill-progress #prgManagerMain {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Preserve Bangumi's hover menus; page-only filters must never hide their UL. */
+#headerNeue2 #navMenuNeue > li:hover > ul.explore,
+#headerNeue2 #navMenuNeue > li:focus-within > ul.explore,
+#headerNeue2 #navMenuNeue > li.sfhover > ul.explore {
+  display: block !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  left: auto !important;
 }

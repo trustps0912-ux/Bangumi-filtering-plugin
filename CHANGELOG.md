@@ -2,6 +2,32 @@
 
 本项目遵循语义化版本。最新版本在最上方。
 
+## [0.2.6] - 2026-12-30
+
+### Fixed
+- 按用户确认的三个域名（`bangumi.tv`、`bgm.tv`、`chii.in`）统一执行严格 pathname 分流：根首页、五类 `/browser` 列表、五类精确频道主页、`/subject/<id>` 作品详情、`/character/<id>` 与 `/person/<id>` 人物详情互不继承页面专属规则；其他相似路径不启用这些页面规则。
+- 媒体详情类型优先从 Bangumi 顶部顶级导航的当前 `.focus` 链接路径识别，不要求 `.top` 类；若焦点链接缺失且 schema 是存在歧义的 `v:Movie`，fail-closed，不套用其他媒体类型的设置。
+- 顶部导航隐藏只检查 `#navMenuNeue` 的直接子级锚点，不匹配子菜单链接，不会因为隐藏父级导航项而误伤悬停子菜单。
+- 首页右侧模块识别限定在 `#columnHomeB`，不再回退扫描整个 `document.body`；保留动画导航悬停子菜单。
+- 首页“他人动态”限定为底部 `#columnTimelineInnerWrapper #tmlContent`（或其保守回退），不把右侧“在刚才”卡片 `#home_tml` 当作底部动态。发表框优先识别 `#SayFrom`，动态标签栏使用 `#timelineTabs`。
+- 左侧详细栏按六种实体类别分别处理：动画、书籍、音乐、游戏、三次元和人物；人物单独使用 `#columnCrtA`、`#crtPanelCollect`，媒体作品使用 `#columnSubjectHomeA`、`#subjectPanelCollect`。推荐统一识别 `#subjectPanelIndex`。
+
+### Changed
+- 新增 `docs/BANGUMI-DOM-REFERENCE.md`，记录本次用户归档 HTML/CSS/JS 中核实的关键 DOM 结构、页面路径边界与动态时间线限制。
+- README 强制开发准则更新为三个域名同一套路由表；页面专属逻辑不得因 URL 含有 `anime`、`subject` 等关键词而扩散到博客、标签、用户页或其他相似路径。
+- 左侧详情设置继续按实体类别独立保存，普通信息默认隐藏，推荐与对应的谁在看 / 谁收藏模块默认保留。
+- 顶栏通用导航新增“搜索”“个人”独立入口；Dock、顶栏和页脚作为全局规则，不触发任何页面专属过滤。
+
+### Validation
+- `npm test`：43 项通过（含三个支持域名统一使用相同路径矩阵的回归测试）。
+- 归档 DOM 人工核对：根首页、动画频道、动画 `/browser`、动画/书籍/音乐/游戏/三次元详情和人物详情。
+- `node --check`：所有内容脚本、后台脚本、共享模块、弹窗脚本、构建脚本和测试文件通过；`bash -n upload-to-github.sh` 通过；`npm run build` 通过；构建 ZIP `unzip -t` 无错误。
+- 未在用户 Mac 的登录态 Chrome 中完成实机视觉回归；动态底部时间线仍需登录态验收。
+
+### Known limitations
+- 用户归档中的首页静态 HTML 未包含异步插入的 `#columnTimelineInnerWrapper`、`#timelineTabs`、`#SayFrom` 和 `#tmlContent`；Bangumi 保存的 `g=js` 资源能确认这些 ID 被页面脚本使用，但其最终登录态 DOM 仍需本机验收。无法定位时脚本保持 fail-open，不扩大到 `document.body`。
+- 左侧信息排序与隐藏仅对归档中可识别的 `#infobox > li` 和三种直接子模块执行；遇到改版或未识别字段时保留原节点及顺序。
+
 ## [0.2.5] - 2026-12-30
 
 ### Fixed

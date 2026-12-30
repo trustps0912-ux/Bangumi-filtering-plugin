@@ -95,7 +95,7 @@
     { key: 'hideDiscussion', pattern: /^(讨论版|讨论区|討論版|討論區|话题区|話題區)$/i },
     { key: 'hideReviews', pattern: /^(评论|評論|评论区|評論區|长评|長評|评测|測評|评论文章)$/i },
     { key: 'hideSubjectCatalogs', pattern: /^推荐本条目的目录$|^推薦本條目的目錄$/i },
-{ key: 'hideWhoWatching', pattern: /^(?:谁|誰)(?:在)?(?:看|读|讀|听|聽|玩)(?:这部动画|这部作品|这部剧|这本书|这张专辑|这款游戏|這部動畫|這部作品|這部劇|這本書|這張專輯|這款遊戲)?$|^(?:谁|誰)收藏了(?:这部动画|这本书|这张专辑|这款游戏|这部作品|这部剧|這部動畫|這本書|這張專輯|這款遊戲|這部作品|這部劇)$/i }
+{ key: 'hideWhoWatching', pattern: /^(?:谁|誰)(?:(?:在)?看(?:(?:这部|這部)(?:动画|動畫|作品|剧|劇|影视|影視))?|(?:在)?读(?:(?:这本|這本)(?:书|書)|(?:这个|這個)系列)?|(?:在)?听(?:(?:这张|這張)(?:专辑|專輯|唱片))?|(?:在)?玩(?:(?:这部|這部|这款|這款)(?:游戏|遊戲))?)$|^(?:谁|誰)收藏了.+$/i }
   ]);
 
   function normalizeHeading(value) {
@@ -103,7 +103,7 @@
   }
 
   function detectChannelType(pathname) {
-    const path = String(pathname || '/');
+    const path = String(pathname || '/').split(/[?#]/, 1)[0].replace(/\/{2,}/g, '/').replace(/\/$/, '') || '/';
     const match = path.match(/^\/(anime|book|music|game|real)(?:\/|$)/i);
     return match ? match[1].toLowerCase() : null;
   }
@@ -114,7 +114,57 @@
   }
 
   function isChannelHomePath(pathname) {
-    return /^\/(anime|book|music|game|real)\/?$/i.test(String(pathname || '/'));
+    const path = String(pathname || '/').split(/[?#]/, 1)[0].replace(/\/{2,}/g, '/');
+    return /^\/(anime|book|music|game|real)\/?$/i.test(path);
+  }
+
+  function classifyPath(pathname) {
+    const path = String(pathname || '/').split(/[?#]/, 1)[0].replace(/\/{2,}/g, '/');
+    if (path === '/') return Object.freeze({ kind: 'home', channel: null });
+    const channel = detectChannelType(path);
+    if (channel && isBrowserPath(path)) return Object.freeze({ kind: 'browser', channel });
+    if (channel && isChannelHomePath(path)) return Object.freeze({ kind: 'channelHome', channel });
+    if (/^\/subject\/\d+\/?$/i.test(path)) return Object.freeze({ kind: 'subject', channel: null });
+    if (/^\/(?:character|person)\/\d+\/?$/i.test(path)) {
+      return Object.freeze({ kind: 'person', channel: null, entityType: path.startsWith('/character/') ? 'character' : 'person' });
+    }
+    return Object.freeze({ kind: 'other', channel: null });
+  }
+
+  function isSupportedHost(hostname) {
+    return /^(?:bgm\.tv|bangumi\.tv|chii\.in)$/i.test(String(hostname || '').replace(/:\d+$/, ''));
+  }
+
+  function subjectKindFromSchema(schemaType) {
+    const value = String(schemaType || '').toLowerCase().replace(/^v:/, '');
+    if (value === 'book') return 'book';
+    if (value === 'music') return 'music';
+    if (value === 'game') return 'game';
+    // Bangumi uses v:Movie for both anime and real-life subjects; ambiguous schema must fail closed.
+    if (value === 'movie') return null;
+    if (value === 'tvseries' || value === 'tvepisode' || value === 'tv' || value === 'anime') return 'anime';
+    return null;
+  }
+
+  function subjectKindFromNavigationHref(href) {
+    const value = String(href || '').trim();
+    if (!value) return null;
+    try {
+      const parsed = new URL(value, 'https://bangumi.tv');
+      return detectChannelType(parsed.pathname);
+    } catch {
+      return detectChannelType(value.split(/[?#]/, 1)[0]);
+    }
+  }
+
+  function subjectKindFromWatcherHeading(heading) {
+    const text = normalizeHeading(heading).replace(/[?？]+$/, '').trim();
+    if (/^(?:谁|誰)(?:读|讀)(?:这个系列|這個系列|这本书|這本書)/.test(text)) return 'book';
+    if (/^(?:谁|誰)(?:听|聽)(?:这张唱片|這張唱片|这张专辑|這張專輯)/.test(text)) return 'music';
+    if (/^(?:谁|誰)(?:玩)(?:这部游戏|這部遊戲|这款游戏|這款遊戲)/.test(text)) return 'game';
+    if (/^(?:谁|誰)(?:看)(?:这部影视|這部影視|这部作品|這部作品|这部剧|這部劇)/.test(text)) return 'real';
+    if (/^(?:谁|誰)(?:看)(?:这部动画|這部動畫)/.test(text)) return 'anime';
+    return null;
   }
 
   function channelHomeFields(type) {
@@ -182,6 +232,11 @@
     detectChannelType,
     isBrowserPath,
     isChannelHomePath,
+    classifyPath,
+    isSupportedHost,
+    subjectKindFromSchema,
+    subjectKindFromNavigationHref,
+    subjectKindFromWatcherHeading,
     channelHomeFields,
     channelSettingKey,
     channelFieldForHeading,

@@ -10,14 +10,14 @@ const manifest = JSON.parse(read('manifest.json'));
 const packageJson = JSON.parse(read('package.json'));
 
 function loadGlobalScript(path, name) {
-  const sandbox = { globalThis: {} };
+  const sandbox = { globalThis: {}, URL };
   vm.runInNewContext(read(path), sandbox);
   return sandbox.globalThis[name];
 }
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.5');
+  assert.equal(packageJson.version, '0.2.6');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -54,6 +54,93 @@ test('media landing pages and /browser listing pages are separate route contexts
   assert.equal(rules.detectChannelType('/subject/1'), null);
   assert.equal(rules.isBrowserPath('/subject/1'), false);
   assert.equal(rules.isChannelHomePath('/'), false);
+});
+
+test('strict path classification keeps homepage, channel, browser, subject and person pages isolated', () => {
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  assert.deepEqual({ ...rules.classifyPath('/') }, { kind: 'home', channel: null });
+  assert.deepEqual({ ...rules.classifyPath('/anime?from=top') }, { kind: 'channelHome', channel: 'anime' });
+  assert.deepEqual({ ...rules.classifyPath('/book/browser?sort=rank') }, { kind: 'browser', channel: 'book' });
+  assert.deepEqual({ ...rules.classifyPath('/subject/554779') }, { kind: 'subject', channel: null });
+  assert.deepEqual({ ...rules.classifyPath('/character/133206') }, { kind: 'person', channel: null, entityType: 'character' });
+  assert.deepEqual({ ...rules.classifyPath('/person/7768') }, { kind: 'person', channel: null, entityType: 'person' });
+  for (const path of ['/anime/blog', '/anime/tag', '/subject/554779/reviews', '/user/620182', '/calendar', '/mono/']) {
+    assert.equal(rules.classifyPath(path).kind, 'other', `${path} must not inherit another page type`);
+  }
+  for (const host of ['bangumi.tv', 'bgm.tv', 'chii.in']) assert.equal(rules.isSupportedHost(host), true);
+  for (const host of ['example.com', 'm.bangumi.tv', 'notbangumi.tv']) assert.equal(rules.isSupportedHost(host), false);
+});
+
+
+test('all supported hosts share the exact same page-path policy', () => {
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  const routes = [
+    ['/', 'home'],
+    ['/anime/', 'channelHome'],
+    ['/book/browser', 'browser'],
+    ['/music/browser/page/2', 'browser'],
+    ['/game', 'channelHome'],
+    ['/real/browser?sort=rank#list', 'browser'],
+    ['/subject/554779/', 'subject'],
+    ['/character/133206', 'person'],
+    ['/person/7768?view=collections', 'person']
+  ];
+  for (const host of ['bangumi.tv', 'bgm.tv', 'chii.in']) {
+    assert.equal(rules.isSupportedHost(host), true);
+    for (const [path, expected] of routes) {
+      assert.equal(rules.classifyPath(path).kind, expected, `${host}${path}`);
+    }
+  }
+  for (const path of [
+    '/anime/blog', '/anime/tag', '/anime/browser-extra', '/book/browserXYZ',
+    '/subject/554779/reviews', '/subject/not-a-number', '/character/133206/works',
+    '/person/7768/blog', '/calendar', '/user/demo', '/mono'
+  ]) {
+    assert.equal(rules.classifyPath(path).kind, 'other', path);
+  }
+  for (const host of ['m.bangumi.tv', 'notbangumi.tv', 'example.com']) {
+    assert.equal(rules.isSupportedHost(host), false, host);
+  }
+});
+
+test('subject detail type and top navigation use Bangumi active focus links without requiring the top class', () => {
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  const archivedActiveHrefs = {
+    anime: 'https://bangumi.tv/anime',
+    book: 'https://bangumi.tv/book',
+    music: 'https://bangumi.tv/music',
+    game: 'https://bangumi.tv/game',
+    real: 'https://bangumi.tv/real'
+  };
+  for (const [type, href] of Object.entries(archivedActiveHrefs)) {
+    assert.equal(rules.subjectKindFromNavigationHref(href), type, `${type} active navigation`);
+  }
+  assert.equal(rules.subjectKindFromNavigationHref('https://bangumi.tv/anime?from=subject'), 'anime');
+  assert.equal(rules.subjectKindFromNavigationHref('javascript:void(0);'), null);
+  assert.equal(rules.subjectKindFromSchema('v:Movie'), null, 'ambiguous movie schema must not guess anime vs real');
+  const source = read('src/content.js');
+  assert.match(source, /#headerNeue2 #navMenuNeue > li > a\.focus\[href\]/);
+  assert.match(source, /navRoot\.querySelectorAll\(':scope > li > a\[href\]'\)/);
+  assert.doesNotMatch(source, /#navMenuNeue > li > a\.top\.focus/);
+  assert.match(source, /if \(schemaType === 'movie'\) return null/);
+  assert.match(source, /subjectKindFromSchema\(schemaType\)/);
+});
+
+test('archived Bangumi watcher headings distinguish the six subject categories', () => {
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  const headings = {
+    book: '谁读这个系列?',
+    music: '谁听这张唱片?',
+    game: '谁玩这部游戏?',
+    anime: '谁看这部动画?',
+    real: '谁看这部影视?',
+  };
+  for (const [type, heading] of Object.entries(headings)) {
+    assert.equal(rules.subjectKindFromWatcherHeading(heading), type, heading);
+    assert.equal(rules.subjectSettingForHeading(heading), 'hideWhoWatching', heading);
+  }
+  assert.equal(rules.subjectSettingForHeading('谁收藏了照井有栖?'), 'hideWhoWatching');
+  assert.equal(rules.subjectKindFromWatcherHeading('谁收藏了照井有栖?'), null);
 });
 
 test('all five channel heading vocabularies map to independent settings', () => {
@@ -96,7 +183,7 @@ test('homepage yearbook remains hidden only through the all-controls clean prese
   assert.equal(rules.homeSettingForHeading('Bangumi 超官方客户端'), 'homeHideOfficialClient');
   assert.ok(!rules.homeGroups.promotion.includes('homeHideYearbook'));
   assert.ok(rules.homeGroups.other.includes('homeHideDailyBroadcast'));
-  assert.match(source, /if \(rule\.key === 'homeHideYearbook'\) continue/);
+  assert.match(source, /if \(rule\.key === 'homeHideYearbook' \|\| !settings\[rule\.key\]\) continue/);
   assert.match(source, /const cleanPresetActive = cleanPresetKeys\.every/);
   assert.match(source, /if \(cleanPresetActive\)/);
   assert.doesNotMatch(source, /cleanPresetActive && settings\.homeHideYearbook/);
@@ -173,30 +260,50 @@ test('subject top navigation tabs use keys independent from main-page section sw
   assert.match(read('src/content.js'), /subject-navigation:\$\{rule\.key\}/);
 });
 
-test('subject left information settings include the requested metadata fields and local reorder controls', () => {
+test('subject left information settings are separate for each real Bangumi entity type', () => {
   const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
   const source = read('src/content.js');
-  const fields = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
-  assert.ok(fields.subjectLeftOrder.length >= 70);
-  assert.equal(fields.subjectLeftOrder.at(-2), 'hideSubjectCatalogs');
-  assert.equal(fields.subjectLeftOrder.at(-1), 'hideWhoWatching');
-  assert.deepEqual(Array.from(fields.subjectLeftPinned), []);
+  const byType = globalThis.__unused || loadGlobalScript('src/shared/defaults.js', 'BangumiCleanSubjectLeftFieldsByType');
+  assert.ok(defaults.subjectLeftOrder.length >= 70);
+  assert.deepEqual(Array.from(defaults.subjectLeftPinned), []);
+  for (const type of ['anime', 'book', 'music', 'game', 'real', 'person']) {
+    assert.ok(Array.isArray(defaults[`subjectLeftOrder_${type}`]), `${type} order exists`);
+    assert.equal(defaults[`subjectLeftOrder_${type}`].at(-2), `subjectLeftHide_${type}_recommendation`);
+    assert.equal(defaults[`subjectLeftOrder_${type}`].at(-1), `subjectLeftHide_${type}_whoWatching`);
+    assert.deepEqual(Array.from(defaults[`subjectLeftPinned_${type}`]), []);
+  }
+  assert.ok(byType.book.some((field) => field.key === 'volumeCount'));
+  assert.ok(byType.music.some((field) => field.key === 'discCount'));
+  assert.ok(byType.game.some((field) => field.key === 'platform'));
+  assert.ok(byType.real.some((field) => field.key === 'imdbId'));
+  assert.ok(byType.person.some((field) => field.key === 'gender'));
   assert.match(source, /function applySubjectLeftInfo/);
-  assert.match(source, /document\.querySelector\('#infobox'\)/);
-  assert.match(source, /subjectLeftHide_\$\{entry\.field\.key\}/);
+  assert.match(source, /function subjectLeftInfoRoot\(type\)/);
+  assert.match(source, /root\.querySelector\('#infobox'\)/);
+  assert.match(source, /subjectLeftSettingKey\(type, entry\.field\.key\)/);
   assert.match(source, /document\.createDocumentFragment\(\)/);
-  assert.match(source, /alreadyOrdered/);
-  assert.match(source, /currentElements\.every\(\(element, index\) => element === desiredElements\[index\]\)/);
+  assert.match(source, /currentOrder\.every\(\(node, index\) => node === desiredUnits\[index\]\.element\)/);
+  assert.match(source, /:scope > #subjectPanelIndex/);
+  assert.match(source, /:scope > #subjectPanelCollect/);
+  assert.match(source, /:scope > #crtPanelCollect/);
   assert.doesNotMatch(source, /fetch\([^\n]*(?:sort|order)/i);
 });
 
-test('first-run defaults preserve friends and all personal collection states while channel home hides only latest discussion', () => {
+test('first-run defaults are explicit per page and preserve all personal collection states', () => {
   const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
   assert.equal(defaults.enabled, true);
   assert.equal(defaults.theme, 'system');
-  for (const key of ['hideComments', 'hideDiscussion', 'hideRating', 'hideReviews', 'hideSubjectCatalogs', 'hideWhoWatching']) assert.equal(defaults[key], true);
-  for (const key of ['homeHideGroupTopics', 'homeHideHotDiscussions', 'homeHideDailyBroadcast', 'homeHideSumomoBoard', 'homeHideGadgetGarage', 'homeHideOfficialClient', 'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity', 'homeHideOtherSidebar']) assert.equal(defaults[key], true);
-  for (const key of ['footerHideAbout', 'footerHideHelp', 'footerHideRecommended', 'footerHideMore']) assert.equal(defaults[key], true);
+  for (const key of ['hideComments', 'hideDiscussion', 'hideRating', 'hideReviews', 'hideSubjectCatalogs']) assert.equal(defaults[key], true);
+  assert.equal(defaults.hideWhoWatching, false);
+  assert.equal(defaults.hideShare, true);
+  for (const key of ['homeHideGroupTopics', 'homeHideHotDiscussions', 'homeHideDailyBroadcast', 'homeHideSumomoBoard', 'homeHideGadgetGarage', 'homeHideOfficialClient', 'homeHideActivityFeed', 'homeHidePublishingColumn', 'homeHideOtherActivity']) assert.equal(defaults[key], true);
+  assert.equal(defaults.footerHideAll, true);
+  const fieldsByType = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanSubjectLeftFieldsByType');
+  for (const type of ['anime', 'book', 'music', 'game', 'real', 'person']) {
+    assert.equal(defaults[`subjectLeftHide_${type}_recommendation`], false);
+    assert.equal(defaults[`subjectLeftHide_${type}_whoWatching`], false);
+    for (const field of fieldsByType[type]) assert.equal(defaults[`subjectLeftHide_${type}_${field.key}`], true, `${type}.${field.key} hidden by default`);
+  }
   for (const key of ['dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon']) assert.equal(defaults[key], false);
   for (const type of ['anime', 'book', 'music', 'game', 'real']) {
     assert.equal(defaults[`channel_${type}_hideFeatured`], false);
@@ -221,7 +328,7 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(html, /<h1>条目类型<\/h1>/);
   assert.match(html, /<option value="anime">动画<\/option>/);
   assert.match(html, /<summary class="summary-with-hint">\s*<span class="summary-title">作品列表/);
-  assert.match(read('popup/popup.js'), /公开卡片评分/);
+  assert.match(read('popup/popup.js'), /屏蔽卡片评分/);
   assert.match(html, /仅作用于 \/browser 作品列表。<br>隐藏项目不补位、不加载下一页。/);
   assert.match(html, /id="channelHomeMaster"/);
   assert.match(html, /id="channelOnlyContent"/);
@@ -238,10 +345,10 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(html, /不要被作品评分左右你的评分/);
   assert.match(html, /id="subjectRatingSetting" class="subject-rating-setting"><\/div>/);
   assert.match(html, /id="dockSettings" class="dock-settings-row"/);
-  assert.match(read('popup/popup.css'), /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(read('popup/popup.css'), /nav-secondary-row \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
   assert.match(read('popup/popup.css'), /\.filter-works > summary \.summary-hint[\s\S]*?285px/);
   assert.match(html, /顶部屏蔽/);
-  assert.match(html, /左侧详细底部栏/);
+  assert.match(html, /左侧详细栏目/);
   assert.match(html, /右下角工具栏/);
   assert.match(html, /恢复默认/);
   assert.match(html, /Bangumi-filtering-plugin/);
@@ -254,13 +361,28 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.doesNotMatch(popupJs, /一键屏蔽/);
 });
 
-test('browser-only filtering is enforced in the content script and boot styles', () => {
+test('accordion arrows, four-column subject quick controls and six equal secondary nav controls are present', () => {
+  const css = read('popup/popup.css');
+  const html = read('popup/popup.html');
+  const source = read('src/content.js');
+  assert.match(css, /\.accordion summary::before[\s\S]*?content: '▶'/);
+  assert.match(css, /\.accordion\[open\] > summary::before/);
+  assert.match(css, /\.subject-quick-row \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.nav-secondary-row \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(source, /#headerNeue2 #headerSearchWrapper, #headerNeue2 label\.search-menu-compact/);
+  assert.match(source, /#headerNeue2 \.idBadgerNeue > a\.avatar\[href\*=\"\/user\/\"\]/);
+  assert.match(html, /id=\"navSecondarySettings\"/);
+});
+
+test('browser-only filtering is enforced by exact route context and first-paint styles', () => {
   const source = read('src/content.js');
   const css = read('src/content.css');
-  assert.match(source, /RULES\.isBrowserPath\(path\)/);
+  const rules = loadGlobalScript('src/shared/module-rules.js', 'BangumiCleanModuleRules');
+  for (const host of ['bangumi.tv', 'bgm.tv', 'chii.in']) assert.equal(rules.isSupportedHost(host), true);
+  for (const host of ['example.com', 'm.bangumi.tv', 'notbangumi.tv']) assert.equal(rules.isSupportedHost(host), false);
+  assert.match(source, /const bootContext = RULES\.classifyPath/);
   assert.match(source, /context\.kind === 'browser'/);
   assert.match(source, /pageContext\(\)\.kind !== 'browser'/);
-  assert.doesNotMatch(source, /applyChannelBrowserFilters/);
   assert.match(source, /applyChannelCardRatingHides\(context\.channel\)/);
   assert.match(css, /bgc-kind-browser #columnA \.rateInfo/);
   assert.doesNotMatch(css, /bgc-kind-channel #columnA/);
@@ -271,7 +393,7 @@ test('right-side filters hide heading and adjacent options independently, not th
   assert.match(source, /function findFilterHeadingPair/);
   assert.match(source, /function applyChannelHomeFilters/);
   assert.match(source, /channel-home-filter:\$\{channel\}:\$\{field\}/);
-  assert.match(source, /const rightColumn = document\.querySelector\('#columnB, #columnRight, \.columnB'\)/);
+  assert.match(source, /const rightColumn = document\.querySelector\('#columnSubjectBrowserB, #columnB, #columnRight, \.columnB'\)/);
   assert.doesNotMatch(source, /function applyChannelBrowserFilters/);
   assert.doesNotMatch(source, /markHidden\(findModuleContainer\(heading/);
 });
@@ -279,14 +401,14 @@ test('right-side filters hide heading and adjacent options independently, not th
 test('home clean mode hides the full right column; individual modules remain independent outside clean mode', () => {
   const source = read('src/content.js');
   assert.match(source, /function findHomeSidebarModule/);
-  assert.match(source, /section === sidebar/);
+  assert.match(source, /section && section !== sidebar/);
   assert.match(source, /allKnownRightSideHidden/);
   assert.match(source, /markHidden\(sidebar, 'home:right-sidebar-clean-mode'\)/);
   assert.match(source, /if \(cleanPresetActive\)/);
   assert.match(source, /function findHomeActivityTabs/);
   assert.match(source, /function findHomeOtherActivity/);
   assert.match(source, /function findPublishColumn/);
-  assert.match(source, /#tmlContent #timeline/);
+  assert.match(source, /timelineRoot\.querySelector\('#tmlContent'\)/);
   assert.match(source, /home:activity-tabs/);
   assert.match(source, /home:publishing-column/);
   assert.match(source, /home:other-activity/);
@@ -316,7 +438,7 @@ test('channel card ratings are scanned per subject card and filter cards use bro
 
 test('content script starts at document_start and observes inserted modules', () => {
   const source = read('src/content.js');
-  assert.match(source, /document\.documentElement\.classList\.add\('bgc-boot', `bgc-kind-\$\{bootKind\}`\)/);
+  assert.match(source, /document\.documentElement\.classList\.add\('bgc-boot', `bgc-kind-\$\{bootContext\.kind/);
   assert.match(source, /new MutationObserver\(\(\) => queueScan\(false\)\)/);
   assert.match(source, /BANGUMI_CLEAN_GET_USER_STATUS_SUBJECT_IDS/);
   assert.match(source, /hideSubjectCatalogs/);
@@ -453,9 +575,9 @@ test('who-watches module hiding ignores harmless module buttons but still protec
   assert.equal(rules.subjectSettingForHeading('谁在看'), 'hideWhoWatching');
   assert.equal(rules.subjectSettingForHeading('谁在看这部动画？'), 'hideWhoWatching');
   assert.equal(rules.subjectSettingForHeading('谁在看（12人）'), 'hideWhoWatching');
-  assert.match(source, /const protectedPersonalControls = isSpecial[\s\S]*?section\.querySelector\(PERSONAL_CONTROL_ROOTS\)/);
+  assert.match(source, /const protectedCollectionControls = current\.matches\(PERSONAL_CONTROL_ROOTS\) \|\| Boolean\(current\.querySelector\(PERSONAL_CONTROL_ROOTS\)\)/);
   assert.match(source, /if \(otherSpecialHeading \|\| length > 10000 \|\| protectedCollectionControls\) continue/);
-  assert.match(source, /markHidden\(section, `subject:\$\{settingKey\}`\)/);
+  assert.match(source, /markHidden\(unit\.element, `subject-left:\$\{type\}:\$\{unit\.key\}`\)/);
 });
 
 test('user collection status parser accepts Bangumi paged response data', async () => {

@@ -59,3 +59,29 @@
 8. 用户再次明确需要一个可复制的一次性 macOS 命令，假设完整源码 ZIP 解压在 `~/Downloads/Bangumi-filtering-plugin-v0.2.5`：`cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.5" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh`。
 
 处理记录：v0.2.5 已实现上述设置结构与过滤规则调整；单元测试 38 项通过。尚需用户在实际登录态页面验收个人 Dock、“谁在看”和首页年鉴的 DOM 目标。
+
+
+## v0.2.6 路由与页面结构强化（2026-12-30）
+
+用户确认以 GitHub `main` 的 v0.2.5 为基线，并提供 `归档.zip`，其中包含 Bangumi 首页、五类频道/列表样本、动画/书籍/音乐/游戏/三次元作品详情、人物详情及页面随附 CSS/JS。用户明确确认三个域名 `bangumi.tv`、`bgm.tv`、`chii.in` 都保留支持，但所有页面专属规则必须严格按 URL 路径隔离。
+
+本轮需求摘要：
+1. 所有可展开设置标题左侧增加简洁白色三角提示。
+2. 页面规则集中分类：根路径仅首页；五类媒体 `/browser` 及其子路径仅作品列表；五类媒体精确根路径仅频道主页；精确 `/subject/<id>` 仅作品详情；`/character/<id>` 与 `/person/<id>` 仅人物详情；其他相似路径不继承这些专属规则。
+3. 媒体详情左栏设置按动画、书籍、音乐、游戏、三次元独立；人物使用独立的第六套设置。推荐与媒体对应的谁读/看/听/玩、人物对应的谁收藏默认保留。新增分享隐藏选项，和评分 / 评论 / 讨论 / 吐槽在作品主界面共用一排，默认隐藏分享。
+4. 首页新增独立“铺满卡片”，与首页清爽模式等宽并列，只扩宽 `#prgManager`。
+5. “底部评论”中的动态标签、发表框、他人动态独立控制；如果全部隐藏，只在确认它们都位于共同时间线容器时隐藏外框。
+6. 修复动画顶级导航悬停子菜单，新增搜索与个人两个全局导航开关；底部 Dock 全部关闭时连同装饰外壳一并隐藏，且任何一个入口保留时自动保留 Dock。
+7. README 开发准则必须记录上述三个域名一致的严格 pathname 隔离要求。
+
+归档核查得出的关键 DOM：
+- 首页：`#columnHomeA`、`#columnHomeB`、`#prgManager`、`#home_grp_tpc`、`#home_subject_tpc`、`#home_announcement`、`#home_calendar`、`#homeWrapped2026`、`#homeWrapped2026Discussion`、`#dock`、`#footer`。
+- 频道 / browser：`#columnSubjectBrowserA`、`#columnSubjectBrowserB`。
+- 媒体作品：`#columnSubjectHomeA > #bangumiInfo`、`#subjectPanelIndex`、`#subjectPanelCollect`、`#panelInterestWrapper .shareBtn`。
+- 人物：`#columnCrtA > .infobox`、`#subjectPanelIndex`、`#crtPanelCollect`。
+- 顶栏：`#headerNeue2 #navMenuNeue > li > a[href]`、当前焦点 `a.focus`、`#headerSearchWrapper`、`#headerNeue2 .idBadgerNeue > a.avatar[href*="/user/"]`。
+- 底部时间线的静态首页未包含动态节点；随附 Bangumi `g=js` 资源确认 `#timelineTabs`、`#SayFrom`、`#tmlContent` 和 `#columnTimelineInnerWrapper` 被动态脚本使用。代码必须 fail-open，不能因此回退到扫描整个 `document.body`。
+
+实现决策：导航分类类型优先按焦点顶级链接路径识别，而非只靠 schema；媒体的 `v:Movie` 不足以区分动画与三次元。人物页使用独立 collection DOM。首页右侧识别限定在 `#columnHomeB`。通用导航 / Dock / 页脚全局执行，但不得触发任何页面专属过滤。
+
+已执行验证：43 项 Node 测试全部通过；JavaScript 与 Shell 语法检查通过；扩展构建与 ZIP 完整性检查通过。尚未在用户真实登录态 Chrome 中实机验收。
