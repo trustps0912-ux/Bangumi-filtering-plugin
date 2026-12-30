@@ -1,3 +1,34 @@
+## v0.2.11
+
+- Removed the homepage fill-card feature completely, including its setting, runtime height logic, and CSS.
+- Added individually configurable hover submenu filters for anime, books, music, games, real-life media, people, groups, explore, and the top-right avatar menu.
+- Added two equal-width gray settings panels with remembered selections; left defaults to anime and right defaults to My.
+- Single submenu entries use switches; multi-entry groups use chips; group labels such as “我看” remain descriptive text.
+- Unified left-aligned setting labels and reduced vertical spacing in compact controls and collapsed sections.
+- Added a homepage warning that personalized layouts and third-party scripts can prevent reliable element matching.
+
+## v0.2.10
+
+- Rebuilt “铺满卡片” against the supplied real homepage DOM: `#prgManager` fills the remaining vertical viewport height. The layout stays at its original width; the list, selected subject card, episode controls, links, and all inner content keep their original structure and sizing.
+- Restored an independent “铺满卡片” switch beside homepage clean mode; it is enabled by default and updates on viewport resize.
+- Fixed the subject quick switches for comments, discussions, and reviews: each now updates its matching subject navigation tab at the same time, so switching the quick control off restores both the section and tab.
+- Popup switches now immediately reflect the saved active state.
+- All unrelated filters, collection-state shortcuts, and navigation settings remain unchanged.
+
+## v0.2.9
+
+- 修复首页发表区定位：允许真实首页的 `#SayFrom` 位于 `#home_tml` 内，隐藏完整 `.TsukkmiBox`，不再因祖先容器排除规则漏掉。
+- 频道主页“仅内容 / 仅分类”改为随对应子开关自动同步：右侧所有筛选项均隐藏时自动启用“仅内容”；左侧所有模块均隐藏时自动启用“仅分类”；任一子项重新显示时自动关闭对应模式。
+- 删除旧版“铺满卡片”开关、默认项和错误布局 CSS。新布局不再沿用旧选择器；等待实际卡片页面 DOM 确认后重新实现。
+- 其他页面过滤和快捷键逻辑保持不变。
+
+## v0.2.8
+
+- 修复总开关键盘快捷键触发后，弹窗开关状态不同步的问题。
+- 修复个人收藏状态快捷键在命令事件未携带 tab 参数时不执行的问题，改为查询当前活动标签页。
+- 修复首页发表区定位：优先使用 Bangumi 官方 `#SayFrom` 与 `.TsukkmiBox`，完整隐藏输入框、工具栏和发表按钮。
+- 扩大标签汇总模块识别范围，兼容缺少传统 sideBlock 类名但包含标签链接的主题结构。
+
 # Changelog
 
 本项目遵循语义化版本。最新版本在最上方。

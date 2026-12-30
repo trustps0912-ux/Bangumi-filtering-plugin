@@ -3,6 +3,7 @@
 
   const defaults = globalThis.BangumiCleanDefaults;
   const rules = globalThis.BangumiCleanModuleRules;
+  const hoverRules = globalThis.BangumiCleanHoverMenuRules;
   const subjectFieldsByType = globalThis.BangumiCleanSubjectLeftFieldsByType || {};
   const subjectTypes = ['anime', 'book', 'music', 'game', 'real', 'person'];
   const current = { ...defaults };
@@ -28,7 +29,7 @@
     'channel-list-accordion', 'channel-home-accordion', 'home-bottom-comments-accordion',
     'home-right-accordion', 'subject-top-accordion'
   ];
-  const validTabs = ['channel', 'home', 'subject', 'general'];
+  const validTabs = ['channel', 'home', 'subject', 'hover', 'general'];
   const popupUiState = readPopupUiState();
   let activeTab = validTabs.includes(popupUiState.activeTab) ? popupUiState.activeTab : 'channel';
   let activeChannel = rules.channels[popupUiState.activeChannel] ? popupUiState.activeChannel : 'anime';
@@ -36,6 +37,8 @@
   let saveTimer = null;
   let uiSaveTimer = null;
   let draggedLeftKey = null;
+  let activeHoverLeft = ['anime', 'book', 'music', 'game', 'real'].includes(popupUiState.hoverLeftMenu) ? popupUiState.hoverLeftMenu : 'anime';
+  let activeHoverRight = ['my', 'people', 'group', 'explore'].includes(popupUiState.hoverRightMenu) ? popupUiState.hoverRightMenu : 'my';
 
   const CHANNEL_MODULES = [
     ['hideFeatured', (config) => config.featured],
@@ -93,6 +96,11 @@
   const SUBJECT_QUICK = [
     ['hideReviews', '评论 / 长评'], ['hideDiscussion', '讨论版'], ['hideComments', '吐槽箱'], ['hideShare', '分享']
   ];
+  const SUBJECT_QUICK_TAB_PAIRS = Object.freeze({
+    hideComments: 'subjectTabHideComments',
+    hideReviews: 'subjectTabHideReviews',
+    hideDiscussion: 'subjectTabHideDiscussion'
+  });
   const SUBJECT_NAV_ITEMS = [
     ['subjectTabHideChapters', '章节'], ['subjectTabHideCharacters', '角色'], ['subjectTabHideStaff', '制作人员'],
     ['subjectTabHideRelated', '关联'], ['subjectTabHideComments', '吐槽'], ['subjectTabHideReviews', '评论'],
@@ -115,6 +123,8 @@
         activeTab,
         activeChannel,
         activeSubjectType,
+        hoverLeftMenu: activeHoverLeft,
+        hoverRightMenu: activeHoverRight,
         scrollByTab: { ...(popupUiState.scrollByTab || {}), [activeTab]: window.scrollY || document.documentElement.scrollTop || 0 },
         accordions: Object.fromEntries(accordionIds.map((id) => [id, Boolean(document.getElementById(id)?.open)]))
       };
@@ -165,7 +175,44 @@
     status.textContent = message;
   }
 
+  function syncChannelModesFromChildSettings(patch) {
+    const next = { ...patch };
+    for (const type of Object.keys(rules.channels)) {
+      const categoryFields = channelModeFlags(type, 'onlyCategories');
+      const contentFields = channelModeFlags(type, 'onlyContent');
+      const categoryKeys = categoryFields.map((field) => channelKey(type, field));
+      const contentKeys = contentFields.map((field) => channelKey(type, field));
+      const categoryTouched = categoryKeys.some((key) => Object.hasOwn(next, key));
+      const contentTouched = contentKeys.some((key) => Object.hasOwn(next, key));
+
+      if (categoryTouched) {
+        const allCategoriesHidden = categoryKeys.every((key) =>
+          Boolean(Object.hasOwn(next, key) ? next[key] : current[key]));
+        next[channelKey(type, 'onlyCategories')] = allCategoriesHidden;
+        if (allCategoriesHidden) next[channelKey(type, 'onlyContent')] = false;
+      }
+      if (contentTouched) {
+        const allContentHidden = contentKeys.every((key) =>
+          Boolean(Object.hasOwn(next, key) ? next[key] : current[key]));
+        next[channelKey(type, 'onlyContent')] = allContentHidden;
+        if (allContentHidden) next[channelKey(type, 'onlyCategories')] = false;
+      }
+    }
+    return next;
+  }
+
+  function updateSettingControlStates() {
+    for (const button of document.querySelectorAll('button[data-setting]')) {
+      const key = button.dataset.setting;
+      if (!key || !Object.prototype.hasOwnProperty.call(current, key)) continue;
+      const active = Boolean(current[key]);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+
   async function save(patch) {
+    patch = syncChannelModesFromChildSettings(patch);
     Object.assign(current, patch);
     showStatus('正在保存…');
     try {
@@ -177,6 +224,7 @@
     populateMasterState();
     updateChannelHomeMaster();
     updateHomeMaster();
+    updateSettingControlStates();
     renderStatusFilters();
   }
 
@@ -344,8 +392,6 @@
     row.classList.toggle('active', allHidden);
     row.setAttribute('aria-pressed', String(allHidden));
 
-    const fillCards = document.querySelector('#homeFillCards');
-    fillCards.replaceChildren(toggleRow('homeFillProgressCards', '铺满卡片', '', 'toggle-row home-master-row'));
   }
 
   function renderHome() {
@@ -356,6 +402,63 @@
     renderRows(document.querySelector('#homeCommunity'), HOME_COMMUNITY);
     document.querySelector('#homePromotion').replaceChildren(...HOME_PROMOTION.map(([key, label]) => settingChip(key, label)));
     renderRows(document.querySelector('#homeOther'), HOME_OTHER);
+  }
+
+  function hoverSettingKey(menuKey, itemKey) { return `hoverMenuHide_${menuKey}_${itemKey}`; }
+
+  function renderHoverPanel(target, menuKey) {
+    const menu = hoverRules.menus[menuKey];
+    target.replaceChildren();
+    if (!menu) return;
+    for (const section of menu.sections) {
+      const group = document.createElement('section');
+      group.className = 'hover-setting-group';
+      if (section.title && section.title !== '单独入口') {
+        const heading = document.createElement('div');
+        heading.className = 'hover-group-title';
+        heading.textContent = section.title;
+        group.append(heading);
+      }
+      if (section.mode === 'single') {
+        for (const entry of section.items) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'hover-switch-row';
+          row.dataset.setting = hoverSettingKey(menuKey, entry.key);
+          row.setAttribute('aria-pressed', String(Boolean(current[row.dataset.setting])));
+          const icon = document.createElement('span');
+          icon.className = 'hover-item-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = '›';
+          const label = document.createElement('span');
+          label.className = 'hover-item-label';
+          label.textContent = entry.label;
+          const sw = document.createElement('span');
+          sw.className = 'switch-visual';
+          sw.setAttribute('aria-hidden', 'true');
+          row.append(icon, label, sw);
+          group.append(row);
+        }
+      } else {
+        const chips = document.createElement('div');
+        chips.className = 'hover-chip-row';
+        for (const entry of section.items) {
+          const chip = settingChip(hoverSettingKey(menuKey, entry.key), entry.label, 'setting-chip hover-menu-chip');
+          chips.append(chip);
+        }
+        group.append(chips);
+      }
+      target.append(group);
+    }
+  }
+
+  function renderHoverMenus() {
+    const leftSelect = document.querySelector('#hoverLeftMenu');
+    const rightSelect = document.querySelector('#hoverRightMenu');
+    leftSelect.value = activeHoverLeft;
+    rightSelect.value = activeHoverRight;
+    renderHoverPanel(document.querySelector('#hoverLeftItems'), activeHoverLeft);
+    renderHoverPanel(document.querySelector('#hoverRightItems'), activeHoverRight);
   }
 
   function renderSubject() {
@@ -506,7 +609,7 @@
     document.querySelectorAll('.app input, .app select').forEach((input) => {
       if (input.id !== 'enabled' && input.id !== 'subjectLeftSearch') input.disabled = disabled;
     });
-    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .status-master-toggle, .left-hide-switch, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
+    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .hover-switch-row, .status-master-toggle, .left-hide-switch, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
       if (button.id !== 'resetDefaults') button.disabled = disabled;
     });
     document.querySelector('#resetDefaults').disabled = false;
@@ -539,6 +642,7 @@
     renderChannel(activeChannel);
     renderHome();
     renderSubject();
+    renderHoverMenus();
     renderGeneral();
     populateMasterState();
     updateChannelHomeMaster();
@@ -571,6 +675,8 @@
     if (!button || button.disabled) return;
     const key = button.dataset.setting;
     const patch = { [key]: !Boolean(current[key]) };
+    const pairedSubjectTab = SUBJECT_QUICK_TAB_PAIRS[key];
+    if (pairedSubjectTab) patch[pairedSubjectTab] = patch[key];
     const channelMatch = key.match(/^channel_(anime|book|music|game|real)_(.+)$/);
     if (channelMatch) {
       const [, type, field] = channelMatch;
@@ -606,6 +712,19 @@
   subjectLeftSearch.addEventListener('input', renderSubjectLeftList);
   subjectLeftTypeInput.addEventListener('change', () => { renderSubjectLeftList(); savePopupUiState(); });
 
+  document.querySelector('#hoverLeftMenu').addEventListener('change', (event) => {
+    activeHoverLeft = event.target.value;
+    renderHoverMenus();
+    void save({ hoverMenuLeftSelection: activeHoverLeft });
+    savePopupUiState();
+  });
+  document.querySelector('#hoverRightMenu').addEventListener('change', (event) => {
+    activeHoverRight = event.target.value;
+    renderHoverMenus();
+    void save({ hoverMenuRightSelection: activeHoverRight });
+    savePopupUiState();
+  });
+
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => void save({ theme: button.dataset.themeChoice }));
   });
@@ -622,9 +741,30 @@
     }
   });
 
-  chrome.storage.sync.get(null).then((stored) => {
+  // Keep the popup controls live when a keyboard command changes settings
+  // while the popup remains open. The storage event is the single source of truth.
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'sync') return;
+    for (const [key, change] of Object.entries(changes)) {
+      if (change.newValue === undefined) delete current[key];
+      else current[key] = change.newValue;
+    }
+    renderAll();
+  });
+
+  chrome.storage.sync.get(null).then(async (stored) => {
     const migrated = globalThis.BangumiCleanMigrateSettings?.migrateStoredSettings(stored || {}) || { ...defaults, ...(stored || {}) };
+    if (stored?.subjectQuickTabSyncMigrated !== true && migrated.subjectQuickTabSyncMigrated === true) {
+      await chrome.storage.sync.set({
+        subjectTabHideComments: migrated.subjectTabHideComments,
+        subjectTabHideReviews: migrated.subjectTabHideReviews,
+        subjectTabHideDiscussion: migrated.subjectTabHideDiscussion,
+        subjectQuickTabSyncMigrated: true
+      });
+    }
     Object.assign(current, defaults, migrated);
+    activeHoverLeft = ['anime', 'book', 'music', 'game', 'real'].includes(current.hoverMenuLeftSelection) ? current.hoverMenuLeftSelection : 'anime';
+    activeHoverRight = ['my', 'people', 'group', 'explore'].includes(current.hoverMenuRightSelection) ? current.hoverMenuRightSelection : 'my';
     if (!('footerHideAll' in (stored || {}))) current.footerHideAll = Boolean((stored || {}).footerHideAbout ?? defaults.footerHideAll);
     normalizeStoredChannelModes();
     channelTypeInput.value = activeChannel;

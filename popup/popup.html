@@ -29,6 +29,7 @@
       <button class="tab active" type="button" data-tab="channel">条目</button>
       <button class="tab" type="button" data-tab="home">首页</button>
       <button class="tab" type="button" data-tab="subject">作品</button>
+      <button class="tab" type="button" data-tab="hover">悬停</button>
       <button class="tab" type="button" data-tab="general">通用</button>
     </nav>
 
@@ -104,9 +105,9 @@
       <div class="section-heading">
         <div><h1>首页</h1><p>只作用于 Bangumi 首页，不影响频道页和作品详情页。</p></div>
       </div>
+      <p class="custom-layout-warning">注意：经过个人喜好或第三方脚本重新排版后，Bangumi 页面结构可能变化，部分屏蔽规则可能无法正确识别或隐藏。</p>
       <div class="home-mode-row" aria-label="首页显示模式">
         <div id="homeMaster" class="home-mode-cell"></div>
-        <div id="homeFillCards" class="home-mode-cell"></div>
       </div>
       <details id="home-bottom-comments-accordion" class="accordion home-bottom-comments" open>
         <summary class="summary-with-hint">
@@ -174,6 +175,23 @@
       </section>
     </section>
 
+    <section id="tab-hover" class="tab-panel" hidden>
+      <div class="section-heading">
+        <div><h1>悬停菜单屏蔽</h1><p>单独管理顶部导航悬停后展开的子菜单，不隐藏顶部主入口。</p></div>
+      </div>
+      <div class="hover-panels">
+        <section class="hover-panel" aria-label="左侧悬停菜单">
+          <div class="hover-panel-heading"><strong>导航菜单</strong><select id="hoverLeftMenu" aria-label="选择左侧导航菜单"><option value="anime">动画</option><option value="book">书籍</option><option value="music">音乐</option><option value="game">游戏</option><option value="real">三次元</option></select></div>
+          <div id="hoverLeftItems" class="hover-panel-content"></div>
+        </section>
+        <section class="hover-panel" aria-label="右侧悬停菜单">
+          <div class="hover-panel-heading"><strong>其他菜单</strong><select id="hoverRightMenu" aria-label="选择右侧导航菜单"><option value="my">我的</option><option value="people">人物</option><option value="group">小组</option><option value="explore">探索</option></select></div>
+          <div id="hoverRightItems" class="hover-panel-content"></div>
+        </section>
+      </div>
+      <p class="hover-panel-note">点亮表示屏蔽。单独入口使用开关；同一组内的多个入口使用点按标签。分组标题（如“我看 / 我读 / 我听”）仅作文字说明。</p>
+    </section>
+
     <section id="tab-general" class="tab-panel" hidden>
       <div class="section-heading"><div><h1>通用</h1><p>适用于所有 Bangumi 页面。</p></div></div>
 
@@ -206,13 +224,14 @@
     <footer class="footer">
       <button id="resetDefaults" class="reset-button" type="button">恢复默认</button>
       <div class="footer-meta">
-        <span>v0.2.7 · 设置即时保存</span>
+        <span>v0.2.11 · 悬停菜单与界面优化</span>
         <span class="status" id="status">设置已保存</span>
       </div>
     </footer>
   </main>
   <script src="../src/shared/defaults.js"></script>
   <script src="../src/shared/module-rules.js"></script>
+  <script src="../src/shared/hover-menu-rules.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

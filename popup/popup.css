@@ -92,8 +92,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .mini-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; transition: transform .14s ease; }
 .status-master-toggle.active .mini-switch { background: var(--pink-strong); }
 .status-master-toggle.active .mini-switch::after { transform: translateX(11px); }
-.tabs { display: flex; gap: 5px; padding: 11px 0 10px; }
-.tab { flex: 1; padding: 8px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; font-weight: 750; }
+.tabs { display: flex; gap: 4px; padding: 9px 0 8px; }
+.tab { flex: 1; min-width: 0; padding: 7px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; font-weight: 750; }
 .tab.active { color: #fff; background: var(--pink); }
 .tab-panel { padding-bottom: 4px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 5px 1px 12px; }
@@ -386,3 +386,104 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .subject-rating-setting .toggle-row { min-height: 38px; padding: 7px 10px; }
 .subject-rating-setting .toggle-copy strong { font-size: 11px; white-space: nowrap; }
 .rating-note { margin: 5px 4px 12px; padding: 0 4px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+
+/* Final compact overrides are intentionally last so all settings rows share one alignment. */
+.toggle-row { min-height: 32px; padding: 5px 8px; gap: 8px; }
+.toggle-copy { align-items: flex-start; justify-content: center; text-align: left; }
+.toggle-copy strong, .toggle-copy small { width: 100%; text-align: left; }
+.setting-list { gap: 4px; }
+.accordion > summary { min-height: 34px; padding-top: 7px; padding-bottom: 7px; }
+.channel-view-mode-row .channel-mode-toggle { min-height: 58px; height: 58px; max-height: 58px; }
+
+/* Hover submenu controls: two equal independent panels and compact left-aligned rows. */
+.hover-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.hover-panel {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.hover-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+.hover-panel-heading strong { flex: 0 0 auto; color: var(--ink); font-size: 10px; }
+.hover-panel-heading select {
+  min-width: 0;
+  width: 88px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 9px;
+}
+.hover-panel-content { display: flex; flex-direction: column; gap: 6px; }
+.hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); }
+.hover-setting-group:first-child { padding-top: 0; border-top: 0; }
+.hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }
+.hover-switch-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 27px;
+  gap: 5px;
+  padding: 3px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: left;
+}
+.hover-switch-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.hover-switch-row.active {
+  border-color: color-mix(in srgb, var(--pink) 45%, var(--line));
+  background: color-mix(in srgb, var(--pink) 12%, var(--surface-2));
+  color: var(--ink);
+}
+.hover-item-icon { flex: 0 0 13px; color: var(--pink-strong); font-size: 13px; line-height: 1; text-align: center; }
+.hover-item-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 9px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+.hover-switch-row .switch-visual { flex: 0 0 27px; width: 27px; height: 15px; margin-left: auto; }
+.hover-switch-row .switch-visual::after { width: 11px; height: 11px; }
+.hover-switch-row.active .switch-visual::after { transform: translateX(11px); }
+.hover-chip-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 4px; }
+.hover-menu-chip { min-height: 25px; padding: 4px 7px; border-radius: 7px; font-size: 9px; text-align: left; }
+.hover-panel-note { margin: 8px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
+
+/* Shared compact rhythm and consistent text alignment. */
+.toggle-row { min-height: 32px; padding: 5px 8px; gap: 8px; }
+.toggle-copy { align-items: flex-start; justify-content: center; text-align: left; }
+.toggle-copy strong, .toggle-copy small { width: 100%; text-align: left; }
+.setting-list { gap: 4px; }
+.accordion > summary { min-height: 34px; padding-top: 7px; padding-bottom: 7px; }
+.channel-view-mode-row .channel-mode-toggle { min-height: 58px; height: 58px; max-height: 58px; }
+.custom-layout-warning {
+  margin: -3px 1px 9px;
+  padding: 7px 9px;
+  border-left: 2px solid var(--pink);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--pink) 9%, var(--surface));
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+@media (max-width: 380px) { .hover-panels { grid-template-columns: 1fr; } }
+
+.channel-filter-side .toggle-copy { flex-direction: column; align-items: flex-start; justify-content: center; }
+.channel-filter-side .toggle-copy small { flex: 0 1 auto; width: 100%; text-align: left; }
+.dock-settings-row .toggle-copy strong { text-align: left; }
+
+.subject-rating-setting .toggle-row { min-height: 32px; padding: 5px 8px; }
+.dock-settings-row .toggle-row { min-height: 31px; }

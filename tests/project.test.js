@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.7');
+  assert.equal(packageJson.version, '0.2.11');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -229,7 +229,7 @@ test('subject community labels map separately from personal collection controls'
   assert.equal(rules.subjectSettingForHeading('我的完成度'), null);
 });
 
-test('channel homepage master is independent and never inferred from lower module switches', () => {
+test('channel homepage display modes auto-sync when every matching child switch is enabled', () => {
   const source = read('src/content.js');
   assert.match(source, /const onlyCategoriesKey = RULES\.channelSettingKey\(channel, 'onlyCategories'\)/);
   assert.match(source, /settings\[onlyCategoriesKey\]/);
@@ -239,8 +239,12 @@ test('channel homepage master is independent and never inferred from lower modul
   assert.match(source, /function updateChannelLayoutClasses/);
   assert.match(source, /if \(onlyCategories && !onlyContent/);
   assert.match(source, /else if \(onlyContent && !onlyCategories/);
-  assert.doesNotMatch(source, /homeFields\.every/);
-  assert.doesNotMatch(source, /one-click-all/);
+  const popup = read('popup/popup.js');
+  assert.match(popup, /function syncChannelModesFromChildSettings/);
+  assert.match(popup, /allCategoriesHidden/);
+  assert.match(popup, /allContentHidden/);
+  assert.match(popup, /next\[channelKey\(type, 'onlyCategories'\)\] = allCategoriesHidden/);
+  assert.match(popup, /next\[channelKey\(type, 'onlyContent'\)\] = allContentHidden/);
   assert.match(source, /context\.kind === 'channelHome'[\s\S]*?applyChannelModules\(context\.channel\)[\s\S]*?applyChannelHomeFilters\(context\.channel\)/);
   assert.match(source, /context\.kind === 'browser'[\s\S]*?applyChannelCardRatingHides\(context\.channel\)/);
 });
@@ -320,7 +324,6 @@ test('first-run defaults are explicit per page and enable all personal collectio
     assert.equal(defaults[`channel_${type}_excludeStatusesCustomized`], false);
     assert.equal(defaults[`channel_${type}_excludeStatusesEnabled`], true);
   }
-  assert.equal(defaults.homeFillProgressCards, true);
 });
 
 test('legacy v0.2.6 empty collection defaults migrate to all statuses unless explicitly customized', () => {
@@ -542,20 +545,91 @@ test('home composer filtering targets the complete actual TsukkmiBox wrapper fro
   assert.match(fixture, /id="submitBtnO"/);
   assert.match(source, /directMatch\.closest\('\.TsukkmiBox'\)/);
   assert.match(source, /timelineRoot\?\.contains\(composer\)/);
+  assert.match(source, /!canonicalForm\.closest\('#prgManager, #headerNeue2'\)/);
+  assert.doesNotMatch(source, /!canonicalForm\.closest\('#prgManager, #home_tml, #headerNeue2'\)/);
   assert.match(source, /function findHomeActivityTabs\(\)[\s\S]*?#timelineTabs/);
   assert.match(source, /function findHomeOtherActivity\(\)[\s\S]*?#tmlContent/);
 });
 
-test('subject quick controls hide complete comment, discussion and review modules plus their matching top tabs', () => {
+test('subject quick controls synchronize each complete community module with its tab and reflect the active state', () => {
   const fixture = read('tests/fixtures/subject-community-sections.html');
   const source = read('src/content.js');
   assert.match(fixture, /class="subject_section"><h2 class="subtitle">评论/);
   assert.match(fixture, /class="subject_section"><h2 class="subtitle">讨论版/);
   assert.match(fixture, /class="subject_section"><h2 class="subtitle">吐槽箱/);
   assert.match(source, /const section = heading\.closest\('\.subject_section'\)/);
-  assert.match(source, /subjectTabHideComments'[\s\S]{0,140}hideComments/);
-  assert.match(source, /subjectTabHideReviews'[\s\S]{0,140}hideReviews/);
-  assert.match(source, /subjectTabHideDiscussion'[\s\S]{0,140}hideDiscussion/);
+  assert.match(source, /if \(!settings\[rule\.key\]\) continue/);
+  assert.doesNotMatch(source, /pairedMainKey && settings\[pairedMainKey\]/);
+  const popup = read('popup/popup.js');
+  assert.match(popup, /hideComments: 'subjectTabHideComments'/);
+  assert.match(popup, /hideReviews: 'subjectTabHideReviews'/);
+  assert.match(popup, /hideDiscussion: 'subjectTabHideDiscussion'/);
+  assert.match(popup, /const pairedSubjectTab = SUBJECT_QUICK_TAB_PAIRS\[key\]/);
+  assert.match(popup, /if \(pairedSubjectTab\) patch\[pairedSubjectTab\] = patch\[key\]/);
+  assert.match(popup, /function updateSettingControlStates\(\)/);
+  assert.match(popup, /updateSettingControlStates\(\);/);
+  assert.match(source, /stored\?\.subjectQuickTabSyncMigrated !== true/);
+  const defaultsSource = read('src/shared/defaults.js');
+  assert.match(defaultsSource, /subjectQuickTabSyncMigrated !== true/);
+  assert.match(defaultsSource, /migrated\[tabKey\] = Boolean\(migrated\[quickKey\]\)/);
+  assert.match(source, /subjectQuickTabSyncMigrated: true/);
+});
+
+test('legacy homepage fill-card feature is fully removed from the current UI and content styles', () => {
+  const content = read('src/content.js');
+  const css = read('src/content.css');
+  const popup = read('popup/popup.js');
+  const html = read('popup/popup.html');
+  const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
+  assert.equal(Object.hasOwn(defaults, 'homeFillProgressCards'), false);
+  assert.doesNotMatch(content, /updateHomeProgressManagerHeight|bgc-home-fill-progress/);
+  assert.doesNotMatch(css, /bgc-home-fill-progress|prgManagerMain/);
+  assert.doesNotMatch(popup, /homeFillProgressCards|homeFillCards/);
+  assert.doesNotMatch(html, /homeFillCards|铺满卡片/);
+});
+
+test('hover navigation rules cover five media menus plus people, groups, explore and the avatar menu', () => {
+  const rules = loadGlobalScript('src/shared/hover-menu-rules.js', 'BangumiCleanHoverMenuRules');
+  const menus = rules.menus;
+  for (const key of ['anime', 'book', 'music', 'game', 'real', 'people', 'group', 'explore', 'my']) {
+    assert.ok(menus[key], `missing hover menu ${key}`);
+    assert.ok(menus[key].sections.length > 0);
+  }
+  assert.deepEqual(Array.from(menus.anime.sections[0].items, (item) => item.label), ['近期注目', '排行榜', '分类浏览', '动画标签']);
+  assert.equal(menus.anime.sections.at(-1).title, '我看');
+  assert.deepEqual(Array.from(menus.anime.sections.at(-1).items, (item) => item.label), ['在看', '想看', '看过', '搁置', '抛弃']);
+  assert.equal(menus.book.sections.at(-1).title, '我读');
+  assert.equal(menus.music.sections.at(-1).title, '我听');
+  assert.equal(menus.game.sections.at(-1).title, '我玩');
+  assert.equal(menus.real.sections.at(-1).title, '我看');
+  assert.ok(menus.my.sections.flatMap((section) => section.items).some((item) => item.label === '个性化'));
+  const source = read('src/content.js');
+  assert.match(source, /function applyHoverMenuHides\(\)/);
+  assert.match(source, /#badgeUserPanel/);
+  assert.match(source, /hoverMenuHide_\$\{menuKey\}_\$\{entry\.key\}/);
+  assert.match(source, /applyHoverMenuHides\(\);/);
+  assert.match(source, /function ensureHoverMenuOverlay\(\)/);
+  assert.match(source, /positionHoverMenuOverlay\(\)/);
+  assert.match(source, /document\.body\.append\(panel\)/);
+  assert.match(source, /#headerNeue2 \.idBadgerNeue/);
+});
+
+test('hover settings UI uses two equal grey panels, remembers both selections, and provides grouped chips and single switches', () => {
+  const html = read('popup/popup.html');
+  const popup = read('popup/popup.js');
+  const css = read('popup/popup.css');
+  assert.match(html, /data-tab="hover"/);
+  assert.match(html, /id="hoverLeftMenu"/);
+  assert.match(html, /id="hoverRightMenu"/);
+  assert.match(html, /option value="anime"/);
+  assert.match(html, /option value="my"/);
+  assert.match(popup, /activeHoverLeft[\s\S]*?: 'anime'/);
+  assert.match(popup, /activeHoverRight[\s\S]*?: 'my'/);
+  assert.match(popup, /className = 'hover-switch-row'/);
+  assert.match(popup, /settingChip\(hoverSettingKey\(menuKey, entry\.key\), entry\.label, 'setting-chip hover-menu-chip'\)/);
+  assert.match(css, /\.hover-panels \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.hover-panel \{[\s\S]*?background: var\(--surface-2\)/);
+  assert.match(html, /经过个人喜好或第三方脚本重新排版后/);
 });
 
 test('macOS uploader is executable source material and refuses destructive remote operations', () => {

@@ -25,7 +25,7 @@ Dock、顶部导航、页脚属于全局设置，不受上述页面类型约束�
 |---|---|---|
 | 左主栏 | `#columnHomeA` | 首页主内容区域 |
 | 右栏 | `#columnHomeB` | 右侧社区、推广和其他模块；首页右侧识别不得超出此节点 |
-| 个人进度卡片 | `#prgManager` | “铺满卡片”只改变此区域和首页列布局，不自动隐藏右栏 |
+| 个人进度卡片 | `#prgManager` | 保留 Bangumi 原始布局；扩展不再修改此组件尺寸 |
 | 社区相关 | `#home_grp_tpc`、`#home_subject_tpc` | 两个独立模块 |
 | 推广 / 公告 | `#home_announcement` | 页面快照中的推广模块 |
 | 日历 | `#home_calendar` | 每日放送 / 日历模块 |
@@ -110,3 +110,11 @@ Dock、顶部导航、页脚属于全局设置，不受上述页面类型约束�
 - 首页发表框：`form#SayFrom` 位于 `.TsukkmiBox.clearit` 发布容器中，包装区还包含 `#SayInput`、`.tsukkmiToolbar`、`#submitBtnO` / submit input。隐藏发表栏目时应处理发布 wrapper，不能扩大至 `#columnTimelineInnerWrapper` 的时间线兄弟内容。
 - 作品详情评论 / 讨论 / 吐槽：在 `#columnSubjectHomeB` 中，每个标题 `h2.subtitle` 与对应内容位于同一个 `.subject_section`。隐藏时应隐藏完整 `.subject_section`，同时隐藏顶部 `ul.navTabs` 对应 tab。
 - 音乐 browser 与音乐详情没有独立未过滤 HTML 样本；当前复用动画、图书、游戏及其他媒体详情已验证的通用卡片 / 详情结构。若音乐页面实际结构不同，需要另取未过滤样本后再扩展，不猜测其 DOM。
+
+
+## 顶部悬停菜单快照（v0.2.11）
+
+- 媒体导航：`#headerNeue2 #navMenuNeue > li > ul`，动画、书籍、音乐、游戏、三次元分别按实际子链接路径匹配。
+- 人物 / 小组 / 探索：分别位于顶级导航 `#navMenuNeue` 对应 li 的直接子 ul。
+- 我的：顶部头像下拉菜单为 `#headerNeue2 #badgeUserPanel`。
+- 新增悬停控制面板固定显示在 `#headerNeue2` 的可视底边下方；面板只控制上述子菜单项，不更改顶级导航。

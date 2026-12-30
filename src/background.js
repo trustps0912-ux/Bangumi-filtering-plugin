@@ -195,8 +195,15 @@ if (chrome.commands?.onCommand?.addListener) {
       }
 
       if (command === 'toggle-collection-filter') {
-        const channel = channelFromBrowserUrl(tab?.url);
-        // This command is intentionally inert outside a recognized /browser path.
+        // The optional tab argument is not consistently supplied for commands
+        // on every Chromium build. Resolve the active tab explicitly instead
+        // of silently doing nothing when it is absent.
+        let activeTab = tab;
+        if (!activeTab?.url && chrome.tabs?.query) {
+          const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+          activeTab = tabs?.[0] || null;
+        }
+        const channel = channelFromBrowserUrl(activeTab?.url);
         if (!channel) return;
         const key = `channel_${channel}_excludeStatusesEnabled`;
         const stored = await chrome.storage.sync.get(key);

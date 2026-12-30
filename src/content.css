@@ -114,33 +114,7 @@ html.bgc-channel-only-categories .columnB {
 }
 
 
-/* Home: expand the user's progress manager without enabling or disabling clean mode. */
-html.bgc-home-fill-progress #main > .columns:has(> #columnHomeA) {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-}
-html.bgc-home-fill-progress #columnHomeA,
-html.bgc-home-fill-progress #columnHomeB {
-  float: none !important;
-  width: 100% !important;
-  max-width: none !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-html.bgc-home-fill-progress #prgManager,
-html.bgc-home-fill-progress #prgManagerMain,
-html.bgc-home-fill-progress #prgManagerMain > .column,
-html.bgc-home-fill-progress #cloumnSubjectInfo {
-  box-sizing: border-box !important;
-  width: 100% !important;
-  max-width: none !important;
-  float: none !important;
-}
-html.bgc-home-fill-progress #prgManagerMain {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-}
+/* The homepage progress-card layout is intentionally not styled here until its actual component DOM is verified. */
 
 /* Preserve Bangumi's hover menus; page-only filters must never hide their UL. */
 #headerNeue2 #navMenuNeue > li:hover > ul.explore,
@@ -151,3 +125,96 @@ html.bgc-home-fill-progress #prgManagerMain {
   pointer-events: auto !important;
   left: auto !important;
 }
+
+
+/* On-page hover controls: anchored directly below Bangumi's top navigation. */
+.bgc-hover-overlay {
+  position: fixed;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: calc(100vw - 20px);
+  max-height: min(68vh, 620px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 12px;
+  background: rgba(48,49,51,.97);
+  color: #eee;
+  box-shadow: 0 12px 38px rgba(0,0,0,.42);
+  backdrop-filter: blur(14px);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.bgc-hover-overlay[hidden] { display: none !important; }
+.bgc-hover-panel {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 9px;
+  background: rgba(255,255,255,.055);
+}
+.bgc-hover-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.bgc-hover-panel-heading strong { color: #fff; font-size: 12px; font-weight: 700; }
+.bgc-hover-panel-heading select {
+  max-width: 110px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 6px;
+  background: #3b3d40;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 11px;
+}
+.bgc-hover-panel-content { display: flex; flex-direction: column; gap: 7px; }
+.bgc-hover-group { min-width: 0; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1); }
+.bgc-hover-group:first-child { padding-top: 0; border-top: 0; }
+.bgc-hover-group-title { margin: 0 0 4px; color: #b8bbc0; font-size: 10px; font-weight: 700; text-align: left; }
+.bgc-hover-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #c9cbd0;
+  cursor: pointer;
+  text-align: left;
+}
+.bgc-hover-switch:hover { background: rgba(255,255,255,.07); }
+.bgc-hover-switch.active { border-color: rgba(233,140,156,.45); background: rgba(233,140,156,.14); color: #fff; }
+.bgc-hover-icon { flex: 0 0 13px; color: #e98c9c; font-size: 15px; line-height: 1; text-align: center; }
+.bgc-hover-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 11px; line-height: 1.25; text-align: left; }
+.bgc-hover-switch-track { position: relative; flex: 0 0 29px; width: 29px; height: 16px; margin-left: auto; border-radius: 99px; background: #707277; }
+.bgc-hover-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .13s ease; }
+.bgc-hover-switch.active .bgc-hover-switch-track { background: #e98c9c; }
+.bgc-hover-switch.active .bgc-hover-switch-track::after { transform: translateX(13px); }
+.bgc-hover-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+.bgc-hover-chip {
+  min-height: 27px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 7px;
+  background: rgba(255,255,255,.07);
+  color: #c8cacf;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+}
+.bgc-hover-chip:hover { background: rgba(255,255,255,.12); }
+.bgc-hover-chip.active { border-color: #e98c9c; background: #e98c9c; color: #fff; }
+@media (max-width: 560px) { .bgc-hover-overlay { grid-template-columns: 1fr; max-height: 72vh; } }

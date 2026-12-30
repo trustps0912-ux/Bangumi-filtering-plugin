@@ -36,7 +36,6 @@
     homeHideActivityFeed: true,
     homeHidePublishingColumn: true,
     homeHideOtherActivity: true,
-    homeFillProgressCards: true,
 
     // Subject-page secondary navigation: only the three community tabs are hidden by default.
     subjectTabHideChapters: false,
@@ -46,6 +45,7 @@
     subjectTabHideComments: true,
     subjectTabHideReviews: true,
     subjectTabHideDiscussion: true,
+    subjectQuickTabSyncMigrated: false,
     subjectTabHideLens: false,
     subjectTabHideWiki: false,
 
@@ -68,7 +68,9 @@
     navHideGroup: false,
     navHideExplore: false,
     navHideSearch: false,
-    navHideProfile: false
+    navHideProfile: false,
+    hoverMenuLeftSelection: 'anime',
+    hoverMenuRightSelection: 'my'
   };
 
   const subjectLeftFields = [
@@ -185,6 +187,23 @@
 
   function migrateStoredSettings(stored = {}) {
     const migrated = { ...defaults, ...(stored || {}) };
+    // v0.2.8/v0.2.9 allowed the community section switches and their
+    // corresponding subject navigation tabs to drift apart. Normalize once
+    // on upgrade so the quick controls do not appear ineffective; the detailed
+    // navigation controls remain independently editable after this migration.
+    if (stored?.subjectQuickTabSyncMigrated !== true) {
+      for (const [quickKey, tabKey] of [
+        ['hideComments', 'subjectTabHideComments'],
+        ['hideReviews', 'subjectTabHideReviews'],
+        ['hideDiscussion', 'subjectTabHideDiscussion']
+      ]) {
+        if (Object.prototype.hasOwnProperty.call(stored || {}, quickKey)) {
+          migrated[tabKey] = Boolean(migrated[quickKey]);
+        }
+      }
+      migrated.subjectQuickTabSyncMigrated = true;
+    }
+
     for (const type of ['anime', 'book', 'music', 'game', 'real']) {
       const statusKey = `channel_${type}_excludeStatuses`;
       const customizedKey = `channel_${type}_excludeStatusesCustomized`;
