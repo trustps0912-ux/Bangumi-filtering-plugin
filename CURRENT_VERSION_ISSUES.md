@@ -1,4 +1,4 @@
-# 当前版本问题记录：v0.2.12
+# 当前版本问题记录：v0.2.13
 
 ## v0.2.11 historical changes
 - 完全移除首页“铺满卡片”功能：移除设置项、页面高度脚本、样式与 UI 控件，不再改变首页进度管理组件布局。
@@ -19,3 +19,8 @@
 - Content script hides only matching anchors/rows in Bangumi's original hover menus; it does not listen for pointer hover or inject UI.
 - Both panels use a fixed equal height derived from the largest menu definition, independent of the current selection.
 - Old popup UI state pointing at the removed Hover tab is redirected to General.
+
+
+## v0.2.13 scope
+- Navigation-hover single-item controls now use the shared `toggleRow` renderer and active-state CSS, so the switch track and row highlight turn pink exactly like other standard settings switches.
+- Multi-item chip controls and page-side native submenu filtering are unchanged.

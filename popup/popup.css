@@ -445,13 +445,8 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); text-align: left; }
 .hover-setting-group:first-child { padding-top: 0; border-top: 0; }
 .hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }
-.hover-switch-row { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-width: 0; min-height: 27px; gap: 6px; padding: 3px 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; text-align: left; }
-.hover-switch-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.hover-switch-row.active { border-color: color-mix(in srgb, var(--pink) 45%, var(--line)); background: color-mix(in srgb, var(--pink) 12%, var(--surface-2)); color: var(--ink); }
-.hover-item-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 9px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
-.hover-switch-row .switch-visual { flex: 0 0 27px; width: 27px; height: 15px; margin-left: auto; }
-.hover-switch-row .switch-visual::after { width: 11px; height: 11px; }
-.hover-switch-row.active .switch-visual::after { transform: translateX(11px); }
+/* Hover-menu single-item switches deliberately inherit .toggle-row and .toggle-row.active,
+   including the shared pink track, active background, spacing and label typography. */
 .hover-chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; justify-content: stretch; gap: 4px; }
 .hover-menu-chip { width: 100%; min-width: 0; min-height: 25px; justify-content: flex-start; padding: 4px 7px; border-radius: 7px; font-size: 9px; text-align: left; }
 .hover-panel-note { margin: 7px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }

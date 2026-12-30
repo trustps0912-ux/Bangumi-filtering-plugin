@@ -1,3 +1,9 @@
+## v0.2.13
+
+- Unify standalone navigation-hover submenu switches with the shared settings `toggleRow` component.
+- Active hover-menu switches now use the same pink track, active background/border, typography, spacing, and switch dimensions as all other standard switches.
+- Leave multi-entry chip groups, hover-menu definitions, hidden-state keys, and page-side native menu hiding behavior unchanged.
+
 ## v0.2.12
 
 - Move hover-submenu hiding controls into General > Top Navigation, directly below the top navigation settings.

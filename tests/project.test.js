@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.12');
+  assert.equal(packageJson.version, '0.2.13');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -628,8 +628,11 @@ test('hover hiding controls live under General top navigation with fixed equal p
   assert.match(popup, /popupUiState\.activeTab === 'hover' \? 'general'/);
   assert.match(popup, /activeHoverLeft[\s\S]*?: 'anime'/);
   assert.match(popup, /activeHoverRight[\s\S]*?: 'my'/);
-  assert.match(popup, /className = 'hover-switch-row'/);
-  assert.match(popup, /row\.append\(label, sw\)/);
+  assert.match(popup, /'toggle-row hover-switch-row'/);
+  assert.match(popup, /const row = toggleRow\([\s\S]*?entry\.label[\s\S]*?'toggle-row hover-switch-row'/);
+  assert.doesNotMatch(popup, /hover-item-label|className = 'hover-switch-row'/);
+  assert.match(css, /\.toggle-row\.active \.switch-visual \{ background: var\(--pink-strong\); \}/);
+  assert.doesNotMatch(css, /\.hover-switch-row\.active/);
   assert.doesNotMatch(popup, /hover-item-icon|textContent = '›'/);
   assert.match(popup, /Math\.max\(\.\.\.Object\.values\(hoverRules\.menus\)\.map\(getHoverMenuContentHeight\)\)/);
   assert.match(popup, /setFixedHoverPanelHeight\(\)/);

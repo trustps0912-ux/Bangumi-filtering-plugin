@@ -422,18 +422,12 @@
       }
       if (section.mode === 'single') {
         for (const entry of section.items) {
-          const row = document.createElement('button');
-          row.type = 'button';
-          row.className = 'hover-switch-row';
-          row.dataset.setting = hoverSettingKey(menuKey, entry.key);
-          row.setAttribute('aria-pressed', String(Boolean(current[row.dataset.setting])));
-          const label = document.createElement('span');
-          label.className = 'hover-item-label';
-          label.textContent = entry.label;
-          const sw = document.createElement('span');
-          sw.className = 'switch-visual';
-          sw.setAttribute('aria-hidden', 'true');
-          row.append(label, sw);
+          const row = toggleRow(
+            hoverSettingKey(menuKey, entry.key),
+            entry.label,
+            '',
+            'toggle-row hover-switch-row'
+          );
           group.append(row);
         }
       } else {
