@@ -1,6 +1,6 @@
 {
   "name": "bangumi-filtering-plugin",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": true,
   "description": "A clean-view Chrome extension for Bangumi",
   "type": "module",

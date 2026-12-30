@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bangumi 清爽计划",
   "short_name": "Bangumi Clean",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Bangumi 清爽计划：按主页、作品、媒体频道首页和 /browser 列表分别过滤内容，保留个人收藏与评分操作。",
   "minimum_chrome_version": "111",
   "permissions": [
@@ -41,6 +41,7 @@
         "src/shared/defaults.js",
         "src/shared/filter-engine.js",
         "src/shared/module-rules.js",
+        "src/shared/browser-card-data.js",
         "src/content.js"
       ],
       "css": [
@@ -48,5 +49,21 @@
       ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "commands": {
+    "toggle-extension": {
+      "suggested_key": {
+        "default": "Alt+Shift+K",
+        "mac": "Option+Shift+K"
+      },
+      "description": "切换 Bangumi 清爽计划总开关"
+    },
+    "toggle-collection-filter": {
+      "suggested_key": {
+        "default": "Alt+Shift+U",
+        "mac": "Option+Shift+U"
+      },
+      "description": "切换当前作品列表的个人收藏状态屏蔽"
+    }
+  }
 }

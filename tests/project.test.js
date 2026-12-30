@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.6');
+  assert.equal(packageJson.version, '0.2.7');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -289,7 +289,7 @@ test('subject left information settings are separate for each real Bangumi entit
   assert.doesNotMatch(source, /fetch\([^\n]*(?:sort|order)/i);
 });
 
-test('first-run defaults are explicit per page and preserve all personal collection states', () => {
+test('first-run defaults are explicit per page and enable all personal collection status filters', () => {
   const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
   assert.equal(defaults.enabled, true);
   assert.equal(defaults.theme, 'system');
@@ -300,9 +300,9 @@ test('first-run defaults are explicit per page and preserve all personal collect
   assert.equal(defaults.footerHideAll, true);
   const fieldsByType = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanSubjectLeftFieldsByType');
   for (const type of ['anime', 'book', 'music', 'game', 'real', 'person']) {
-    assert.equal(defaults[`subjectLeftHide_${type}_recommendation`], false);
-    assert.equal(defaults[`subjectLeftHide_${type}_whoWatching`], false);
-    for (const field of fieldsByType[type]) assert.equal(defaults[`subjectLeftHide_${type}_${field.key}`], true, `${type}.${field.key} hidden by default`);
+    assert.equal(defaults[`subjectLeftHide_${type}_recommendation`], true, `${type}.recommendation hidden by default`);
+    assert.equal(defaults[`subjectLeftHide_${type}_whoWatching`], true, `${type}.whoWatching hidden by default`);
+    for (const field of fieldsByType[type]) assert.equal(defaults[`subjectLeftHide_${type}_${field.key}`], false, `${type}.${field.key} visible by default`);
   }
   for (const key of ['dockHideProfile', 'dockHideNotifications', 'dockHideMail', 'dockHideSettings', 'dockHideTheme', 'dockHideSummon']) assert.equal(defaults[key], false);
   for (const type of ['anime', 'book', 'music', 'game', 'real']) {
@@ -316,8 +316,26 @@ test('first-run defaults are explicit per page and preserve all personal collect
     assert.equal(defaults[`channel_${type}_hideClassification`], false);
     assert.equal(defaults[`channel_${type}_minScore`], 0);
     assert.equal(defaults[`channel_${type}_minRatingCount`], 0);
-    assert.deepEqual(Array.from(defaults[`channel_${type}_excludeStatuses`]), []);
+    assert.deepEqual(Array.from(defaults[`channel_${type}_excludeStatuses`]), ['1', '2', '3', '4', '5']);
+    assert.equal(defaults[`channel_${type}_excludeStatusesCustomized`], false);
+    assert.equal(defaults[`channel_${type}_excludeStatusesEnabled`], true);
   }
+  assert.equal(defaults.homeFillProgressCards, true);
+});
+
+test('legacy v0.2.6 empty collection defaults migrate to all statuses unless explicitly customized', () => {
+  const defaults = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanDefaults');
+  const migrations = loadGlobalScript('src/shared/defaults.js', 'BangumiCleanMigrateSettings');
+  const legacy = { ...defaults, channel_anime_excludeStatuses: [], channel_book_excludeStatuses: [] };
+  const migrated = migrations.migrateStoredSettings(legacy);
+  assert.deepEqual(Array.from(migrated.channel_anime_excludeStatuses), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(Array.from(migrated.channel_book_excludeStatuses), ['1', '2', '3', '4', '5']);
+  const intentionalEmpty = migrations.migrateStoredSettings({
+    ...legacy,
+    channel_anime_excludeStatusesCustomized: true
+  });
+  assert.deepEqual(Array.from(intentionalEmpty.channel_anime_excludeStatuses), []);
+  assert.deepEqual(Array.from(intentionalEmpty.channel_book_excludeStatuses), ['1', '2', '3', '4', '5']);
 });
 
 test('popup reflects the redesigned channel, home, subject and general settings', () => {
@@ -431,7 +449,9 @@ test('channel card ratings are scanned per subject card and filter cards use bro
   const source = read('src/content.js');
   assert.match(source, /function looksLikePublicCardRating/);
   assert.match(source, /const cards = getSubjectCards\(\)/);
-  assert.match(source, /#browserItemList, #browserItemListA, #browserList, #columnSubjectBrowserA, #columnA/);
+  assert.match(source, /document\.querySelector\('#browserItemList'\)/);
+  assert.match(source, /: \[\.\.\.document\.querySelectorAll\('#browserItemListA, #browserList, #columnSubjectBrowserA'\)\]/);
+  assert.doesNotMatch(source.match(/function getSubjectCards\(\)[\s\S]*?function requestSubjectMeta/)[0], /#columnA/);
   assert.match(source, /channel:\$\{channel\}:card-rating/);
   assert.match(source, /#columnSubjectBrowserA/);
 });
@@ -443,6 +463,99 @@ test('content script starts at document_start and observes inserted modules', ()
   assert.match(source, /BANGUMI_CLEAN_GET_USER_STATUS_SUBJECT_IDS/);
   assert.match(source, /hideSubjectCatalogs/);
   assert.match(source, /applyDockHides\(\)/);
+});
+
+
+test('browser-card data parser matches the real unfiltered Bangumi anime and book card excerpts', () => {
+  const parser = loadGlobalScript('src/shared/browser-card-data.js', 'BangumiCleanBrowserCardData');
+  const animeFixture = read('tests/fixtures/browser-anime-card.html');
+  const bookFixture = read('tests/fixtures/browser-book-uncollected.html');
+  assert.match(animeFixture, /#?collectBlock_554779/);
+  assert.match(animeFixture, /<small class="fade">7\.8<\/small>/);
+  assert.match(animeFixture, /<span class="tip_j">\(7492人评分\)<\/span>/);
+  assert.match(bookFixture, /class="collectMenu"/);
+  const rating = parser.parseRating('7.8', '(7492人评分)');
+  assert.deepEqual(JSON.parse(JSON.stringify(rating)), { score: 7.8, total: 7492 });
+  assert.deepEqual(JSON.parse(JSON.stringify(parser.parseRating('9.4', '(1,932人评分)'))), { score: 9.4, total: 1932 });
+  const animeStatuses = [['1', '想看'], ['2', '看过'], ['3', '在看'], ['4', '搁置'], ['5', '抛弃']];
+  const bookStatuses = [['1', '想读'], ['2', '读过'], ['3', '在读'], ['4', '搁置'], ['5', '抛弃']];
+  const gameStatuses = [['1', '想玩'], ['2', '玩过'], ['3', '在玩'], ['4', '搁置'], ['5', '抛弃']];
+  assert.deepEqual(JSON.parse(JSON.stringify(parser.parseCollectionStatus('已看过', animeStatuses))), { known: true, status: '2' });
+  assert.deepEqual(JSON.parse(JSON.stringify(parser.parseCollectionStatus('已读过', bookStatuses))), { known: true, status: '2' });
+  assert.deepEqual(JSON.parse(JSON.stringify(parser.parseCollectionStatus('已玩过', gameStatuses))), { known: true, status: '2' });
+  assert.equal(parser.parseCollectionStatus('未知状态', animeStatuses).known, false);
+});
+
+test('browser card filtering is synchronous and uses only official list cards before API fallback', () => {
+  const source = read('src/content.js');
+  const getCards = source.match(/function getSubjectCards\(\)[\s\S]*?function requestSubjectMeta/)[0];
+  const filterCards = source.match(/function filterChannelCards\(channel\)[\s\S]*?function applySettings/)[0];
+  assert.match(getCards, /document\.querySelector\('#browserItemList'\)/);
+  assert.match(getCards, /li\.item a\[href\*="\/subject\/"\]/);
+  assert.doesNotMatch(getCards, /#columnA/);
+  assert.match(filterCards, /First pass is fully synchronous/);
+  assert.match(filterCards, /parseRatingFromBrowserCard\(firstCard\)/);
+  assert.match(filterCards, /parseCollectionStatusFromBrowserCard\(firstCard, channel\)/);
+  assert.match(filterCards, /requestSubjectMeta/);
+  assert.match(filterCards, /requestUserStatusIds/);
+  assert.doesNotMatch(filterCards, /setTimeout\([^\n]*filter/i);
+});
+
+test('collection status master switch and its Chrome command share the same per-channel storage key', () => {
+  const manifest = JSON.parse(read('manifest.json'));
+  const background = read('src/background.js');
+  const popup = read('popup/popup.js');
+  assert.equal(manifest.commands['toggle-collection-filter'].suggested_key.default, 'Alt+Shift+U');
+  assert.equal(manifest.commands['toggle-extension'].suggested_key.default, 'Alt+Shift+K');
+  assert.match(background, /chrome\.commands\.onCommand\.addListener/);
+  assert.match(background, /channel_\$\{channel\}_excludeStatusesEnabled/);
+  assert.match(popup, /rules\.statusFilterEnabledKey\(activeChannel\)/);
+  assert.match(popup, /#channelStatusMaster/);
+  assert.match(popup, /toggle-collection-filter/);
+  assert.match(popup, /chrome:\/\/extensions\/shortcuts/);
+});
+
+test('popup dynamically displays Chrome-assigned shortcuts and remembers tabs, selectors, accordion state and scroll', () => {
+  const popup = read('popup/popup.js');
+  const html = read('popup/popup.html');
+  assert.match(popup, /chrome\.commands\.getAll/);
+  assert.match(popup, /extensionShortcutLink/);
+  assert.match(popup, /collectionShortcutLink/);
+  assert.match(popup, /localStorage\.getItem\(POPUP_STATE_KEY\)/);
+  assert.match(popup, /localStorage\.setItem\(POPUP_STATE_KEY/);
+  assert.match(popup, /scrollByTab/);
+  assert.match(popup, /document\.addEventListener\('toggle'/);
+  assert.match(popup, /window\.addEventListener\('pagehide'/);
+  for (const id of ['channel-list-accordion', 'channel-home-accordion', 'home-bottom-comments-accordion', 'home-right-accordion', 'subject-top-accordion']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="extensionShortcutLink"/);
+  assert.match(html, /id="collectionShortcutLink"/);
+});
+
+test('home composer filtering targets the complete actual TsukkmiBox wrapper from the unfiltered homepage', () => {
+  const fixture = read('tests/fixtures/homepage-composer.html');
+  const source = read('src/content.js');
+  assert.match(fixture, /id="columnTimelineInnerWrapper"/);
+  assert.match(fixture, /class="TsukkmiBox clearit"/);
+  assert.match(fixture, /id="SayFrom"/);
+  assert.match(fixture, /id="submitBtnO"/);
+  assert.match(source, /directMatch\.closest\('\.TsukkmiBox'\)/);
+  assert.match(source, /timelineRoot\?\.contains\(composer\)/);
+  assert.match(source, /function findHomeActivityTabs\(\)[\s\S]*?#timelineTabs/);
+  assert.match(source, /function findHomeOtherActivity\(\)[\s\S]*?#tmlContent/);
+});
+
+test('subject quick controls hide complete comment, discussion and review modules plus their matching top tabs', () => {
+  const fixture = read('tests/fixtures/subject-community-sections.html');
+  const source = read('src/content.js');
+  assert.match(fixture, /class="subject_section"><h2 class="subtitle">评论/);
+  assert.match(fixture, /class="subject_section"><h2 class="subtitle">讨论版/);
+  assert.match(fixture, /class="subject_section"><h2 class="subtitle">吐槽箱/);
+  assert.match(source, /const section = heading\.closest\('\.subject_section'\)/);
+  assert.match(source, /subjectTabHideComments'[\s\S]{0,140}hideComments/);
+  assert.match(source, /subjectTabHideReviews'[\s\S]{0,140}hideReviews/);
+  assert.match(source, /subjectTabHideDiscussion'[\s\S]{0,140}hideDiscussion/);
 });
 
 test('macOS uploader is executable source material and refuses destructive remote operations', () => {

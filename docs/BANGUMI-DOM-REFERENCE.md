@@ -1,4 +1,4 @@
-# Bangumi 页面 DOM 对照（v0.2.6）
+# Bangumi 页面 DOM 对照（v0.2.6 基线；v0.2.7 补充）
 
 本文根据用户提供的 `归档.zip` 中保存的 Bangumi HTML 页面和随附资源核对。它记录页面快照中观察到的结构，不保证 Bangumi 未来模板不变。动态节点在静态 HTML 中不存在时，必须按 fail-open 原则处理。
 
@@ -89,3 +89,24 @@ Dock、顶部导航、页脚属于全局设置，不受上述页面类型约束�
 - 本文的节点名称来自用户保存的静态 HTML 快照和页面关联脚本，不表示当前线上所有用户主题都使用完全一致的 DOM。
 - 首页发表框和时间线由 Bangumi 脚本动态加载；静态快照无法完整验证其最终层级。无法找到明确目标或共同容器时必须保持原样，不能扩大到整个主栏或页面 body。
 - 推荐 / 谁在看、分享和个人收藏等模块的行为需要用户登录态 Chrome 实机验收；自动化路由和规则测试不能代替视觉回归。
+
+
+## 8. 未过滤 browser 卡片与收藏标记（v0.2.7 样本）
+
+来源：用户上传的 `归档(1).zip` 中未过滤动画、图书、游戏 `/browser` 页面。
+
+| 功能 | 已核实结构 | 解析规则 |
+|---|---|---|
+| 列表边界 | `#browserItemList > li.item` | 只处理该列表内的 `li.item`，不扫描整栏或推荐区域 |
+| 评分 | `.rateInfo small.fade` | 读取十进制评分 |
+| 评分人数 | `.rateInfo .tip_j` | 读取括号内 `人评分` 数值 |
+| 已收藏状态 | `.collectBlock .collectModify a.thickbox.l` | 读取“已看过 / 已读过 / 已玩过”等本地文字，按媒体状态标签映射代码 |
+| 未收藏状态 | `.collectBlock .collectMenu` | 本地即可判定为未收藏，不请求 API |
+
+过滤第一轮同步解析当前已加载卡片；只有对应卡片缺少本地标记时才调用公开 API 兜底。私有收藏不可访问时 fail-open。页面动态加载出新 `li.item` 时，MutationObserver 只重新处理列表目标。
+
+## 9. 未过滤首页发表包装区与详情社区区（v0.2.7 样本）
+
+- 首页发表框：`form#SayFrom` 位于 `.TsukkmiBox.clearit` 发布容器中，包装区还包含 `#SayInput`、`.tsukkmiToolbar`、`#submitBtnO` / submit input。隐藏发表栏目时应处理发布 wrapper，不能扩大至 `#columnTimelineInnerWrapper` 的时间线兄弟内容。
+- 作品详情评论 / 讨论 / 吐槽：在 `#columnSubjectHomeB` 中，每个标题 `h2.subtitle` 与对应内容位于同一个 `.subject_section`。隐藏时应隐藏完整 `.subject_section`，同时隐藏顶部 `ul.navTabs` 对应 tab。
+- 音乐 browser 与音乐详情没有独立未过滤 HTML 样本；当前复用动画、图书、游戏及其他媒体详情已验证的通用卡片 / 详情结构。若音乐页面实际结构不同，需要另取未过滤样本后再扩展，不猜测其 DOM。

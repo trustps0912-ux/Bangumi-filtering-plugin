@@ -171,6 +171,44 @@ async function getUserStatusSubjectIds(username, subjectType, statusTypes) {
 }
 
 
+
+function channelFromBrowserUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (!/^(?:bangumi\.tv|bgm\.tv|chii\.in)$/i.test(url.hostname)) return null;
+    const match = url.pathname.match(/^\/(anime|book|music|game|real)\/browser(?:\/|$)/i);
+    return match ? match[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+if (chrome.commands?.onCommand?.addListener) {
+  chrome.commands.onCommand.addListener(async (command, tab) => {
+    try {
+      if (command === 'toggle-extension') {
+        const stored = await chrome.storage.sync.get('enabled');
+        const enabled = stored.enabled === undefined ? true : Boolean(stored.enabled);
+        await chrome.storage.sync.set({ enabled: !enabled });
+        return;
+      }
+
+      if (command === 'toggle-collection-filter') {
+        const channel = channelFromBrowserUrl(tab?.url);
+        // This command is intentionally inert outside a recognized /browser path.
+        if (!channel) return;
+        const key = `channel_${channel}_excludeStatusesEnabled`;
+        const stored = await chrome.storage.sync.get(key);
+        const enabled = stored[key] === undefined ? true : Boolean(stored[key]);
+        await chrome.storage.sync.set({ [key]: !enabled });
+      }
+    } catch {
+      // Do not interrupt the user's current page if a shortcut cannot be saved.
+    }
+  });
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message) return false;
 

@@ -4,6 +4,7 @@
   const DEFAULTS = globalThis.BangumiCleanDefaults;
   const ENGINE = globalThis.BangumiCleanFilterEngine;
   const RULES = globalThis.BangumiCleanModuleRules;
+  const BROWSER_CARD_DATA = globalThis.BangumiCleanBrowserCardData;
   const subjectMetaCache = new Map();
   const pendingMetaRequests = new Map();
   const userStatusCache = new Map();
@@ -337,7 +338,13 @@
       '.homePostForm, .timelinePostForm, .statusPostForm, .homeComposer, .home-composer'
     )]);
     const directMatch = direct.find((node) => node instanceof HTMLElement && !node.closest('#prgManager, #home_tml, #headerNeue2'));
-    if (directMatch) return directMatch;
+    if (directMatch) {
+      // The live Bangumi homepage wraps the complete composer (textarea, emoji
+      // controls and the “写好了” action) in .TsukkmiBox around #SayFrom.
+      // Hide that wrapper, not just the form, so no empty toolbar shell remains.
+      const composer = directMatch.closest('.TsukkmiBox');
+      return composer instanceof HTMLElement && timelineRoot?.contains(composer) ? composer : directMatch;
+    }
 
     const fields = scopes.flatMap((column) => [...column.querySelectorAll('textarea, [contenteditable="true"], input[placeholder]')]);
     for (const field of fields) {
@@ -720,7 +727,11 @@
       if (!url.pathname.startsWith(`${subjectBase}/`)) continue;
       const label = textOf(anchor).replace(/[（(]\s*\d+\s*[）)]$/, '').trim();
       const rule = RULES.subjectNavigationRules.find((item) => item.text.test(label) || item.path?.test(url.pathname.slice(subjectBase.length)));
-      if (!rule || !settings[rule.key]) continue;
+      if (!rule) continue;
+      const pairedMainKey = rule.key === 'subjectTabHideComments' ? 'hideComments'
+        : rule.key === 'subjectTabHideReviews' ? 'hideReviews'
+          : rule.key === 'subjectTabHideDiscussion' ? 'hideDiscussion' : null;
+      if (!settings[rule.key] && !(pairedMainKey && settings[pairedMainKey])) continue;
       const listItem = anchor.closest('li');
       const item = listItem && listItem.querySelectorAll('a').length === 1 ? listItem : anchor;
       if (item instanceof HTMLElement) markHidden(item, `subject-navigation:${rule.key}`);
@@ -856,10 +867,36 @@
   }
 
   function applySubjectModules() {
+    const root = document.querySelector('#columnSubjectHomeB');
+    const headingRules = [
+      { key: 'hideComments', heading: /^(吐槽箱|吐槽区|吐槽列表)$/ },
+      { key: 'hideDiscussion', heading: /^(讨论版|讨论区|討論版|討論區)$/ },
+      { key: 'hideReviews', heading: /^(评论|評論|评论区|評論區|长评|長評)$/ }
+    ];
+
+    // Real archived subject pages place each module title and its content in
+    // one .subject_section. Hiding only #comment_box / .topic_list / #entry_list
+    // leaves the title and action button behind; resolve the complete section.
+    if (root instanceof HTMLElement) {
+      for (const heading of root.querySelectorAll('.subject_section > h2.subtitle, .subject_section > h2')) {
+        const label = textOf(heading).replace(/[（(]\s*\d+\s*[）)]$/, '').trim();
+        const rule = headingRules.find((item) => item.heading.test(label));
+        if (!rule || !settings[rule.key]) continue;
+        const section = heading.closest('.subject_section');
+        if (section instanceof HTMLElement && section.parentElement === root) {
+          markHidden(section, `subject:${rule.key}:whole-section`);
+        }
+      }
+    }
+
+    // Narrow fallbacks cover alternate themes without broad text-based parent
+    // hiding. The exact archived .subject_section path above wins on Bangumi.
     for (const [category, selectors] of Object.entries(SUBJECT_MODULE_SELECTORS)) {
       const settingKey = category === 'comments' ? 'hideComments'
         : category === 'discussion' ? 'hideDiscussion' : 'hideReviews';
-      markBySelectors(settingKey, selectors, `subject:${category}`);
+      if (!settings[settingKey]) continue;
+      const fallbackSelectors = selectors.filter((selector) => selector !== '#comment_box' && selector !== '.topic_list' && selector !== '#entry_list');
+      markBySelectors(settingKey, fallbackSelectors, `subject:${category}:fallback`);
     }
 
     // Recommendation and who-reads/watches/listens/plays are managed by the
@@ -1041,9 +1078,16 @@
 
   function getSubjectCards() {
     const cards = new Map();
-    const browserRoots = document.querySelectorAll('#browserItemList, #browserItemListA, #browserList, #columnSubjectBrowserA, #columnA');
+    // The unfiltered Bangumi snapshots show the canonical listing as
+    // #browserItemList > li.item. Prefer it exclusively so sidebar links,
+    // recommendation widgets and duplicate subject links cannot be counted
+    // as listing cards. Alternate roots are used only on older page templates.
+    const exactList = document.querySelector('#browserItemList');
+    const browserRoots = exactList
+      ? [exactList]
+      : [...document.querySelectorAll('#browserItemListA, #browserList, #columnSubjectBrowserA')];
     const anchors = new Set();
-    browserRoots.forEach((root) => root.querySelectorAll('a[href*="/subject/"]').forEach((anchor) => anchors.add(anchor)));
+    browserRoots.forEach((root) => root.querySelectorAll('li.item a[href*="/subject/"], a.subjectCover[href*="/subject/"], a[href*="/subject/"]').forEach((anchor) => anchors.add(anchor)));
     anchors.forEach((anchor) => {
       const id = subjectIdFromHref(anchor.getAttribute('href'));
       if (!id) return;
@@ -1073,52 +1117,136 @@
     return request;
   }
 
-  async function filterChannelCards(channel) {
+  function parseRatingFromBrowserCard(card) {
+    const rateInfo = card.querySelector('.rateInfo, .rate_info, .ratingInfo, .rating_info');
+    if (!(rateInfo instanceof HTMLElement)) return null;
+    const scoreNode = rateInfo.querySelector('small.fade, [data-score], .fade');
+    const voteNode = rateInfo.querySelector('.tip_j');
+    const rating = BROWSER_CARD_DATA.parseRating(
+      scoreNode?.getAttribute('data-score') || textOf(scoreNode),
+      textOf(voteNode || rateInfo)
+    );
+    if (!rating) return null;
+    return {
+      id: subjectIdFromHref(card.querySelector('a[href*="/subject/"]')?.getAttribute('href')),
+      rating
+    };
+  }
+
+  function parseCollectionStatusFromBrowserCard(card, channel) {
+    const block = card.querySelector('.collectBlock[data-subject-id], .collectBlock[id^="collectBlock_"]');
+    if (!(block instanceof HTMLElement)) return { known: false, status: null };
+
+    // An uncollected card has the official collect dropdown; it is known not to
+    // match any existing personal collection state and should not need an API call.
+    if (block.querySelector('.collectMenu')) return { known: true, status: null };
+
+    const statusLink = block.querySelector('.collectModify a.thickbox.l, .collectModify a[href*="/update/"]');
+    return BROWSER_CARD_DATA.parseCollectionStatus(textOf(statusLink), RULES.channels[channel]?.statusLabels || []);
+  }
+
+  function applyBrowserCardFilterState(cardSet, { minScore, minRatingCount, statusTypes, statusFilterEnabled, statusIds, fallbackMeta }) {
+    for (const card of cardSet) {
+      const rating = parseRatingFromBrowserCard(card) || fallbackMeta || null;
+      const hideByThreshold = Boolean((minScore > 0 || minRatingCount > 0) && rating &&
+        ENGINE.shouldHideSubject(rating, { minScore, minRatingCount }));
+      const localStatus = parseCollectionStatusFromBrowserCard(card, card.dataset.bgcChannel || 'anime');
+      const hideByLocalStatus = statusFilterEnabled && localStatus.known && localStatus.status && statusTypes.includes(Number(localStatus.status));
+      const hideByApiStatus = statusFilterEnabled && !localStatus.known && statusIds instanceof Set &&
+        statusIds.has(Number(card.dataset.subjectId || subjectIdFromHref(card.querySelector('a[href*="/subject/"]')?.getAttribute('href'))));
+      const reasons = [];
+      if (hideByThreshold) reasons.push('rating-threshold');
+      if (hideByLocalStatus || hideByApiStatus) reasons.push('user-status-filter');
+      if (reasons.length) {
+        card.dataset.bgcHidden = 'true';
+        card.dataset.bgcReason = reasons.join(' ');
+      } else if (card.dataset.bgcReason?.split(/\s+/).some((reason) => ['rating-threshold', 'user-status-filter'].includes(reason))) {
+        card.removeAttribute('data-bgc-hidden');
+        card.removeAttribute('data-bgc-reason');
+      }
+    }
+  }
+
+  function clearBrowserCardFilters() {
+    document.querySelectorAll('[data-bgc-reason]').forEach((element) => {
+      const reasons = String(element.dataset.bgcReason || '').split(/\s+/).filter(Boolean);
+      const remaining = reasons.filter((reason) => !['rating-threshold', 'user-status-filter'].includes(reason));
+      if (remaining.length) element.dataset.bgcReason = remaining.join(' ');
+      else if (reasons.some((reason) => ['rating-threshold', 'user-status-filter'].includes(reason))) {
+        element.removeAttribute('data-bgc-hidden');
+        element.removeAttribute('data-bgc-reason');
+      }
+    });
+  }
+
+  function filterChannelCards(channel) {
     const minScore = Number(settings[RULES.channelSettingKey(channel, 'minScore')]) || 0;
     const minRatingCount = Number(settings[RULES.channelSettingKey(channel, 'minRatingCount')]) || 0;
     const selectedStatuses = settings[RULES.channelSettingKey(channel, 'excludeStatuses')];
     const statusTypes = Array.isArray(selectedStatuses) ? selectedStatuses.map(Number).filter((value) => value >= 1 && value <= 5) : [];
+    const statusEnabledKey = RULES.statusFilterEnabledKey(channel);
+    const statusFilterEnabled = settings[statusEnabledKey] !== false && statusTypes.length > 0;
     const thresholdActive = minScore > 0 || minRatingCount > 0;
-    const statusFilterActive = statusTypes.length > 0;
+    const statusFilterActive = statusFilterEnabled;
 
     if (!settings.enabled || pageContext().kind !== 'browser' || pageContext().channel !== channel || (!thresholdActive && !statusFilterActive)) {
       filterRunId += 1;
-      document.querySelectorAll('[data-bgc-reason="rating-threshold"], [data-bgc-reason="user-status-filter"]').forEach((element) => {
-        element.removeAttribute('data-bgc-hidden');
-        element.removeAttribute('data-bgc-reason');
-      });
+      clearBrowserCardFilters();
       return;
     }
 
     const runId = ++filterRunId;
     const cards = getSubjectCards();
-    const entries = [...cards.entries()].slice(0, 120);
-    const metaPromise = thresholdActive
-      ? Promise.all(entries.map(([id]) => requestSubjectMeta(id).then((meta) => [id, meta])))
-      : Promise.resolve([]);
-    const statusPromise = statusFilterActive ? requestUserStatusIds(channel, statusTypes) : Promise.resolve(null);
-    const [resolvedMeta, statusIds] = await Promise.all([metaPromise, statusPromise]);
-    if (runId !== filterRunId || !settings.enabled || pageContext().kind !== 'browser' || pageContext().channel !== channel) return;
-    const fetched = new Map(resolvedMeta);
+    const entries = [...cards.entries()];
+    const unresolvedMeta = [];
+    const unresolvedStatus = [];
 
+    // First pass is fully synchronous and reads the exact information Bangumi
+    // already rendered in each card. No API request is allowed to delay this pass.
     for (const [id, cardSet] of entries) {
-      const meta = fetched.get(id) || subjectMetaCache.get(id);
-      const hideByThreshold = thresholdActive && meta
-        ? ENGINE.shouldHideSubject(meta, { minScore, minRatingCount }) : false;
-      const hideByStatus = Boolean(statusFilterActive && statusIds?.has(id));
       for (const card of cardSet) {
-        if (hideByThreshold) {
-          card.dataset.bgcHidden = 'true';
-          card.dataset.bgcReason = 'rating-threshold';
-        } else if (hideByStatus) {
-          card.dataset.bgcHidden = 'true';
-          card.dataset.bgcReason = 'user-status-filter';
-        } else if (['rating-threshold', 'user-status-filter'].includes(card.dataset.bgcReason)) {
-          card.removeAttribute('data-bgc-hidden');
-          card.removeAttribute('data-bgc-reason');
-        }
+        card.dataset.subjectId = String(id);
+        card.dataset.bgcChannel = channel;
       }
+      const firstCard = cardSet.values().next().value;
+      const localMeta = firstCard ? parseRatingFromBrowserCard(firstCard) : null;
+      const localStatus = firstCard ? parseCollectionStatusFromBrowserCard(firstCard, channel) : { known: false, status: null };
+      if (thresholdActive && !localMeta) unresolvedMeta.push([id, cardSet]);
+      if (statusFilterActive && !localStatus.known) unresolvedStatus.push([id, cardSet]);
+      applyBrowserCardFilterState(cardSet, {
+        minScore, minRatingCount, statusTypes, statusFilterEnabled,
+        statusIds: null, fallbackMeta: localMeta
+      });
     }
+
+    // API is only a fallback for cards whose saved HTML/live DOM lacks rating
+    // or collection markers. It never blocks the synchronous local filtering.
+    const fallbackJobs = [];
+    if (thresholdActive && unresolvedMeta.length) {
+      fallbackJobs.push(Promise.all(unresolvedMeta.map(([id]) => requestSubjectMeta(id).then((meta) => [id, meta]))).then((results) => {
+        if (runId !== filterRunId || !settings.enabled || pageContext().kind !== 'browser' || pageContext().channel !== channel) return;
+        const fetched = new Map(results);
+        for (const [id, cardSet] of unresolvedMeta) {
+          const local = cardSet.values().next().value ? parseRatingFromBrowserCard(cardSet.values().next().value) : null;
+          applyBrowserCardFilterState(cardSet, {
+            minScore, minRatingCount, statusTypes, statusFilterEnabled,
+            statusIds: null, fallbackMeta: local || fetched.get(id)
+          });
+        }
+      }));
+    }
+    if (statusFilterActive && unresolvedStatus.length) {
+      fallbackJobs.push(requestUserStatusIds(channel, statusTypes).then((statusIds) => {
+        if (runId !== filterRunId || !settings.enabled || pageContext().kind !== 'browser' || pageContext().channel !== channel || !(statusIds instanceof Set)) return;
+        for (const [, cardSet] of unresolvedStatus) {
+          applyBrowserCardFilterState(cardSet, {
+            minScore, minRatingCount, statusTypes, statusFilterEnabled,
+            statusIds, fallbackMeta: null
+          });
+        }
+      }));
+    }
+    if (fallbackJobs.length) void Promise.allSettled(fallbackJobs);
   }
 
   function applySettings(resetOwnedMarks = false) {
@@ -1153,10 +1281,7 @@
       applySubjectLeftInfo();
     } else {
       filterRunId += 1;
-      document.querySelectorAll('[data-bgc-reason="rating-threshold"], [data-bgc-reason="user-status-filter"]').forEach((element) => {
-        element.removeAttribute('data-bgc-hidden');
-        element.removeAttribute('data-bgc-reason');
-      });
+      clearBrowserCardFilters();
     }
   }
 
@@ -1179,7 +1304,7 @@
   }
 
   function migrateLegacySettings(stored) {
-    const migrated = { ...DEFAULTS, ...stored };
+    const migrated = globalThis.BangumiCleanMigrateSettings?.migrateStoredSettings(stored) || { ...DEFAULTS, ...stored };
     const legacyMap = {
       hideComments: 'hideComments',
       hideDiscussion: 'hideDiscussion',

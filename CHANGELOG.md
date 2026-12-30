@@ -2,6 +2,35 @@
 
 本项目遵循语义化版本。最新版本在最上方。
 
+## [0.2.7] - 2026-12-31
+
+### Fixed
+- 作品列表筛选优先使用真实卡片 DOM：严格限定 `#browserItemList`，评分读取 `.rateInfo small.fade` / `.rateInfo .tip_j`，收藏状态读取 `.collectBlock .collectModify`；未收藏卡片通过 `.collectMenu` 即时识别，避免对每张卡片等待用户收藏 API。
+- 仅对本地卡片数据缺失的条目触发 API 兜底；收藏私有或 API 无权访问时继续 fail-open，不把未知状态当成未收藏。
+- 首页发表栏按真实 `.TsukkmiBox.clearit` 表单包装区定位，包含输入框、工具栏与发表按钮；不扩大隐藏到整个时间线。
+- 作品详情正文评论、长评、讨论版与吐槽箱按 `.subject_section > h2.subtitle` 隐藏完整区块，并同步处理对应顶部标签入口。
+
+### Added
+- 新增全局扩展快捷键：`Alt+Shift+K`（macOS：`Option+Shift+K`）切换扩展总开关；弹窗主开关下方显示 Chrome 实际分配的快捷键，点击打开 `chrome://extensions/shortcuts`。
+- 新增个人收藏状态过滤快捷键：`Alt+Shift+U`（macOS：`Option+Shift+U`），仅在三个支持域名的五类 `/browser` 页面切换当前媒体的状态过滤总开关。快捷键显示实时读取 Chrome 命令配置。
+- 个人收藏状态标题旁新增一键屏蔽开关；五种收藏状态默认全部选中且总开关默认开启。
+- 弹窗记忆上次一级栏目、媒体类别、详情类别、各栏目滚动位置和折叠区展开状态；仅保存在扩展弹窗本地存储。
+
+### Changed
+- 首页“铺满卡片”默认开启：扩展首页进度管理区的横向占用空间，并将右侧内容移至下方，不覆盖或删除右侧区域。
+- 作品左侧详细栏默认普通元信息全部显示；“推荐”和对应“谁在看 / 谁在读 / 谁在听 / 谁在玩”（人物为“谁收藏了”）默认屏蔽。
+- README 开发准则、DOM 对照、AI 请求记录及 macOS 上传说明更新到 v0.2.7。
+
+### Validation
+- `npm test`：50/50 通过。
+- 内容、后台、popup、共享模块、脚本和测试 JavaScript 语法检查通过；`bash -n upload-to-github.sh` 通过。
+- `npm run build` 构建成功；安装 ZIP 使用 `unzip -t` 检查完整。
+- 已使用用户提供的未过滤原始 HTML 样本核对首页、动画/图书/游戏 browser 卡片及多类详情页。未在用户 Mac 登录态 Chrome 完成最终实机验收；当前归档缺少独立音乐 browser 与音乐详情样本。
+
+### Known limitations
+- 音乐列表和音乐详情未提供独立原始 HTML 样本，本版沿用其他媒体卡片/详情的已确认共通结构；若用户实机页面 DOM 不一致，需要补充未过滤音乐页面后再专门校准。
+- 真实登录态下由站点异步生成的首页时间线与发表区仍需在用户 Chrome 中确认；无法唯一定位时保持 fail-open。
+
 ## [0.2.6] - 2026-12-30
 
 ### Fixed

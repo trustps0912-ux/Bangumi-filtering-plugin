@@ -36,7 +36,7 @@
     homeHideActivityFeed: true,
     homeHidePublishingColumn: true,
     homeHideOtherActivity: true,
-    homeFillProgressCards: false,
+    homeFillProgressCards: true,
 
     // Subject-page secondary navigation: only the three community tabs are hidden by default.
     subjectTabHideChapters: false,
@@ -144,15 +144,14 @@
   for (const [type, fields] of Object.entries(subjectLeftFieldsByType)) {
     const specialRecommendation = `subjectLeftHide_${type}_recommendation`;
     const specialWho = `subjectLeftHide_${type}_whoWatching`;
-    defaults[specialRecommendation] = false;
-    defaults[specialWho] = false;
+    defaults[specialRecommendation] = true;
+    defaults[specialWho] = true;
     defaults[`subjectLeftOrder_${type}`] = [
       ...fields.map(([key]) => `subjectLeftHide_${type}_${key}`), specialRecommendation, specialWho
     ];
     defaults[`subjectLeftPinned_${type}`] = [];
-    // The default detail view keeps only the two final community blocks visible.
-    // Individual metadata rows can be enabled by turning their hide switch off.
-    for (const [key] of fields) defaults[`subjectLeftHide_${type}_${key}`] = true;
+    // Default: show every metadata row; hide only recommendation and watcher modules.
+    for (const [key] of fields) defaults[`subjectLeftHide_${type}_${key}`] = false;
   }
 
   const channelDefaults = {
@@ -169,7 +168,11 @@
     hideTags: false,
     minScore: 0,
     minRatingCount: 0,
-    excludeStatuses: []
+    // New installs default to filtering all personal collection states.
+    // The customized marker preserves an intentional empty selection on upgrade.
+    excludeStatuses: ['1', '2', '3', '4', '5'],
+    excludeStatusesCustomized: false,
+    excludeStatusesEnabled: true
   };
 
   for (const type of ['anime', 'book', 'music', 'game', 'real']) {
@@ -180,5 +183,22 @@
     }
   }
 
+  function migrateStoredSettings(stored = {}) {
+    const migrated = { ...defaults, ...(stored || {}) };
+    for (const type of ['anime', 'book', 'music', 'game', 'real']) {
+      const statusKey = `channel_${type}_excludeStatuses`;
+      const customizedKey = `channel_${type}_excludeStatusesCustomized`;
+      const savedStatuses = stored?.[statusKey];
+      // v0.2.5/v0.2.6 shipped an empty-array default. Treat that legacy default
+      // as the new all-selected default unless the user explicitly customized
+      // the selection in this schema and asked to keep it empty.
+      if (Array.isArray(savedStatuses) && savedStatuses.length === 0 && stored?.[customizedKey] !== true) {
+        migrated[statusKey] = [...defaults[statusKey]];
+      }
+    }
+    return migrated;
+  }
+
   globalThis.BangumiCleanDefaults = Object.freeze(defaults);
+  globalThis.BangumiCleanMigrateSettings = Object.freeze({ migrateStoredSettings });
 })();

@@ -23,9 +23,18 @@
   const subjectLeftTypeInput = document.querySelector('#subjectLeftType');
   const status = document.querySelector('#status');
 
-  let activeChannel = 'anime';
-  let activeSubjectType = 'anime';
+  const POPUP_STATE_KEY = 'bangumi-clean-popup-ui-state-v1';
+  const accordionIds = [
+    'channel-list-accordion', 'channel-home-accordion', 'home-bottom-comments-accordion',
+    'home-right-accordion', 'subject-top-accordion'
+  ];
+  const validTabs = ['channel', 'home', 'subject', 'general'];
+  const popupUiState = readPopupUiState();
+  let activeTab = validTabs.includes(popupUiState.activeTab) ? popupUiState.activeTab : 'channel';
+  let activeChannel = rules.channels[popupUiState.activeChannel] ? popupUiState.activeChannel : 'anime';
+  let activeSubjectType = subjectTypes.includes(popupUiState.activeSubjectType) ? popupUiState.activeSubjectType : 'anime';
   let saveTimer = null;
+  let uiSaveTimer = null;
   let draggedLeftKey = null;
 
   const CHANNEL_MODULES = [
@@ -89,6 +98,68 @@
     ['subjectTabHideRelated', '关联'], ['subjectTabHideComments', '吐槽'], ['subjectTabHideReviews', '评论'],
     ['subjectTabHideDiscussion', '讨论版'], ['subjectTabHideLens', '透视'], ['subjectTabHideWiki', 'Wiki']
   ];
+
+  function readPopupUiState() {
+    try {
+      const raw = localStorage.getItem(POPUP_STATE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function savePopupUiState() {
+    try {
+      const saved = {
+        activeTab,
+        activeChannel,
+        activeSubjectType,
+        scrollByTab: { ...(popupUiState.scrollByTab || {}), [activeTab]: window.scrollY || document.documentElement.scrollTop || 0 },
+        accordions: Object.fromEntries(accordionIds.map((id) => [id, Boolean(document.getElementById(id)?.open)]))
+      };
+      Object.assign(popupUiState, saved);
+      localStorage.setItem(POPUP_STATE_KEY, JSON.stringify(saved));
+    } catch { /* Popup state is best-effort and never blocks setting changes. */ }
+  }
+
+  function restorePopupUiState() {
+    for (const id of accordionIds) {
+      if (typeof popupUiState.accordions?.[id] === 'boolean') {
+        const element = document.getElementById(id);
+        if (element) element.open = popupUiState.accordions[id];
+      }
+    }
+    const savedY = Number(popupUiState.scrollByTab?.[activeTab]);
+    requestAnimationFrame(() => window.scrollTo(0, Number.isFinite(savedY) ? Math.max(0, savedY) : 0));
+  }
+
+  function schedulePopupUiSave() {
+    clearTimeout(uiSaveTimer);
+    uiSaveTimer = setTimeout(savePopupUiState, 120);
+  }
+
+  function openChromeShortcutSettings(event) {
+    event?.preventDefault?.();
+    try {
+      chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+    } catch { /* Chrome owns the navigation result. */ }
+  }
+
+  function refreshShortcutLabels() {
+    if (!chrome.commands?.getAll) return;
+    const apply = (commands) => {
+      const byName = new Map((Array.isArray(commands) ? commands : []).map((item) => [item.name, item.shortcut || '未设置']));
+      const extensionShortcut = document.querySelector('#extensionShortcutLink');
+      const collectionShortcut = document.querySelector('#collectionShortcutLink');
+      if (extensionShortcut) extensionShortcut.textContent = byName.get('toggle-extension') || '未设置';
+      if (collectionShortcut) collectionShortcut.textContent = byName.get('toggle-collection-filter') || '未设置';
+    };
+    try {
+      const pending = chrome.commands.getAll(apply);
+      if (pending && typeof pending.then === 'function') pending.then(apply).catch(() => {});
+    } catch { /* Leave the fallback shortcut label in place. */ }
+  }
 
   function showStatus(message) {
     status.textContent = message;
@@ -234,7 +305,17 @@
     statusFilters.replaceChildren();
     const config = rules.channels[activeChannel];
     const key = rules.statusFilterKey(activeChannel);
+    const enabledKey = rules.statusFilterEnabledKey(activeChannel);
     const selected = new Set((Array.isArray(current[key]) ? current[key] : []).map(String));
+    const master = document.querySelector('#channelStatusMaster');
+    if (master) {
+      const active = current[enabledKey] !== false;
+      master.classList.toggle('active', active);
+      master.setAttribute('aria-pressed', String(active));
+      master.title = active ? '当前会隐藏所选收藏状态的作品卡片' : '当前不按个人收藏状态隐藏作品卡片';
+      const visual = master.querySelector('.mini-switch');
+      if (visual) visual.setAttribute('aria-hidden', 'true');
+    }
     for (const [statusCode, label] of config.statusLabels) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -246,7 +327,8 @@
       button.addEventListener('click', () => {
         const next = new Set((Array.isArray(current[key]) ? current[key] : []).map(String));
         if (next.has(statusCode)) next.delete(statusCode); else next.add(statusCode);
-        void save({ [key]: [...next].sort((a, b) => Number(a) - Number(b)) });
+        const customizedKey = rules.channelSettingKey(activeChannel, 'excludeStatusesCustomized');
+        void save({ [key]: [...next].sort((a, b) => Number(a) - Number(b)), [customizedKey]: true });
       });
       statusFilters.append(button);
     }
@@ -424,16 +506,26 @@
     document.querySelectorAll('.app input, .app select').forEach((input) => {
       if (input.id !== 'enabled' && input.id !== 'subjectLeftSearch') input.disabled = disabled;
     });
-    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .left-hide-switch, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
+    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .status-master-toggle, .left-hide-switch, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
       if (button.id !== 'resetDefaults') button.disabled = disabled;
     });
     document.querySelector('#resetDefaults').disabled = false;
     enabledInput.disabled = false;
   }
 
-  function switchTab(name) {
-    document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
-    document.querySelectorAll('.tab-panel').forEach((panel) => { panel.hidden = panel.id !== `tab-${name}`; });
+  function switchTab(name, options = {}) {
+    const next = validTabs.includes(name) ? name : 'channel';
+    if (activeTab && activeTab !== next && options.keepScroll !== false) {
+      popupUiState.scrollByTab = { ...(popupUiState.scrollByTab || {}), [activeTab]: window.scrollY || 0 };
+    }
+    activeTab = next;
+    document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === next));
+    document.querySelectorAll('.tab-panel').forEach((panel) => { panel.hidden = panel.id !== `tab-${next}`; });
+    if (options.restoreScroll !== false) {
+      const savedY = Number(popupUiState.scrollByTab?.[next]);
+      requestAnimationFrame(() => window.scrollTo(0, Number.isFinite(savedY) ? Math.max(0, savedY) : 0));
+    }
+    if (options.persist !== false) schedulePopupUiSave();
   }
 
   function scheduleNumberSave(key, input, max = Number.MAX_SAFE_INTEGER) {
@@ -451,6 +543,7 @@
     populateMasterState();
     updateChannelHomeMaster();
     updateHomeMaster();
+    refreshShortcutLabels();
   }
 
   function renderGeneral() {
@@ -463,6 +556,14 @@
   }
 
   document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+
+  document.querySelector('#extensionShortcutLink')?.addEventListener('click', openChromeShortcutSettings);
+  document.querySelector('#collectionShortcutLink')?.addEventListener('click', openChromeShortcutSettings);
+  document.querySelector('#channelStatusMaster')?.addEventListener('click', () => {
+    if (!current.enabled) return;
+    const key = rules.statusFilterEnabledKey(activeChannel);
+    void save({ [key]: current[key] === false });
+  });
   enabledInput.addEventListener('change', () => void save({ enabled: enabledInput.checked }));
 
   document.querySelector('.app').addEventListener('click', (event) => {
@@ -479,7 +580,7 @@
     void save(patch);
   });
 
-  channelTypeInput.addEventListener('change', () => renderChannel(channelTypeInput.value));
+  channelTypeInput.addEventListener('change', () => { renderChannel(channelTypeInput.value); savePopupUiState(); });
   minScoreInput.addEventListener('change', () => scheduleNumberSave(channelKey(activeChannel, 'minScore'), minScoreInput, 10));
   minCountInput.addEventListener('change', () => scheduleNumberSave(channelKey(activeChannel, 'minRatingCount'), minCountInput));
 
@@ -503,7 +604,7 @@
   });
 
   subjectLeftSearch.addEventListener('input', renderSubjectLeftList);
-  subjectLeftTypeInput.addEventListener('change', renderSubjectLeftList);
+  subjectLeftTypeInput.addEventListener('change', () => { renderSubjectLeftList(); savePopupUiState(); });
 
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => void save({ theme: button.dataset.themeChoice }));
@@ -522,9 +623,12 @@
   });
 
   chrome.storage.sync.get(null).then((stored) => {
-    Object.assign(current, defaults, stored || {});
+    const migrated = globalThis.BangumiCleanMigrateSettings?.migrateStoredSettings(stored || {}) || { ...defaults, ...(stored || {}) };
+    Object.assign(current, defaults, migrated);
     if (!('footerHideAll' in (stored || {}))) current.footerHideAll = Boolean((stored || {}).footerHideAbout ?? defaults.footerHideAll);
     normalizeStoredChannelModes();
+    channelTypeInput.value = activeChannel;
+    subjectLeftTypeInput.value = activeSubjectType;
     for (const type of subjectTypes) {
       const orderKey = subjectLeftOrderKey(type);
       const pinnedKey = subjectLeftPinnedKey(type);
@@ -532,8 +636,20 @@
       if (!Array.isArray(current[pinnedKey])) current[pinnedKey] = [...defaults[pinnedKey]];
     }
     renderAll();
+    switchTab(activeTab, { keepScroll: false, persist: false, restoreScroll: false });
+    restorePopupUiState();
   }).catch(() => {
     renderAll();
+    switchTab(activeTab, { keepScroll: false, persist: false, restoreScroll: false });
+    restorePopupUiState();
     showStatus('无法读取设置');
   });
+
+  document.addEventListener('toggle', (event) => {
+    if (event.target instanceof HTMLDetailsElement && accordionIds.includes(event.target.id)) schedulePopupUiSave();
+  }, true);
+  window.addEventListener('scroll', schedulePopupUiSave, { passive: true });
+  window.addEventListener('pagehide', savePopupUiState);
+  window.addEventListener('beforeunload', savePopupUiState);
+  refreshShortcutLabels();
 })();

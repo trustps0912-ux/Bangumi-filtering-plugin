@@ -220,6 +220,10 @@
     return channelSettingKey(type, 'excludeStatuses');
   }
 
+  function statusFilterEnabledKey(type) {
+    return channelSettingKey(type, 'excludeStatusesEnabled');
+  }
+
   globalThis.BangumiCleanModuleRules = Object.freeze({
     channels,
     homeGroups,
@@ -243,6 +247,7 @@
     homeSettingForHeading,
     footerSettingForHeading,
     subjectSettingForHeading,
-    statusFilterKey
+    statusFilterKey,
+    statusFilterEnabledKey
   });
 })();

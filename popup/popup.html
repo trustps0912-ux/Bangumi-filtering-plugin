@@ -16,10 +16,13 @@
         <a class="brand-title" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noreferrer">Bangumi <span>清爽计划</span></a>
         <div class="brand-subtitle">只保留你真正想看的内容 · 点击标题打开 GitHub</div>
       </div>
-      <label class="master-switch" title="启用或停用全部过滤">
-        <input id="enabled" type="checkbox">
-        <span class="switch-track"></span>
-      </label>
+      <div class="master-control">
+        <label class="master-switch" title="启用或停用全部过滤">
+          <input id="enabled" type="checkbox">
+          <span class="switch-track"></span>
+        </label>
+        <a id="extensionShortcutLink" class="shortcut-link" href="#" title="点击打开 Chrome 官方快捷键设置">Alt+Shift+K</a>
+      </div>
     </header>
 
     <nav class="tabs" aria-label="设置分类">
@@ -41,7 +44,7 @@
         </select>
       </div>
 
-      <details class="accordion filter-works" open>
+      <details id="channel-list-accordion" class="accordion filter-works" open>
         <summary class="summary-with-hint">
           <span class="summary-title">作品列表</span>
           <small class="summary-hint">仅作用于 /browser 作品列表。<br>隐藏项目不补位、不加载下一页。</small>
@@ -57,11 +60,19 @@
             <div class="number-input"><input id="channelMinRatingCount" type="number" min="0" step="1"><b>人</b></div>
           </div>
         </div>
-        <div class="status-filter-heading">个人收藏状态</div>
+        <div class="status-filter-heading">
+          <span>个人收藏状态</span>
+          <div class="status-filter-tools">
+            <button id="channelStatusMaster" class="status-master-toggle" type="button" aria-pressed="true">
+              <span>一键屏蔽</span><span class="mini-switch" aria-hidden="true"></span>
+            </button>
+            <a id="collectionShortcutLink" class="shortcut-link" href="#" title="点击打开 Chrome 官方快捷键设置">Alt+Shift+U</a>
+          </div>
+        </div>
         <div id="channelStatusFilters" class="status-chips" role="group" aria-label="过滤个人收藏状态"></div>
       </details>
 
-      <details class="accordion channel-home" open>
+      <details id="channel-home-accordion" class="accordion channel-home" open>
         <summary class="summary-with-hint">
           <span class="summary-title" id="channelHomeSummary">动画主页</span>
           <small class="summary-hint">对应 Bangumi 的 /anime 频道主页。<br>不影响 /anime/browser 作品列表。</small>
@@ -97,7 +108,7 @@
         <div id="homeMaster" class="home-mode-cell"></div>
         <div id="homeFillCards" class="home-mode-cell"></div>
       </div>
-      <details class="accordion home-bottom-comments" open>
+      <details id="home-bottom-comments-accordion" class="accordion home-bottom-comments" open>
         <summary class="summary-with-hint">
           <span class="summary-title">底部评论</span>
           <small class="summary-hint">独立控制首页底部时间线、发表栏目和他人动态。</small>
@@ -108,7 +119,7 @@
           <div id="homeOtherActivity"></div>
         </div>
       </details>
-      <details class="accordion home-right-accordion" open>
+      <details id="home-right-accordion" class="accordion home-right-accordion" open>
         <summary class="summary-with-hint">
           <span class="summary-title">首页右侧</span>
           <small class="summary-hint">仅管理首页右侧内容。<br>顶部标签、发表栏和他人动态单独控制。</small>
@@ -138,7 +149,7 @@
       <div class="subject-quick-title">主页面</div>
       <div id="subjectQuickSettings" class="subject-quick-row" role="group" aria-label="常用作品页面屏蔽"></div>
 
-      <details class="accordion subject-top-accordion" open>
+      <details id="subject-top-accordion" class="accordion subject-top-accordion" open>
         <summary class="summary-with-hint">
           <span class="summary-title">顶部屏蔽</span>
           <small class="summary-hint">只控制作品页顶部的非概览菜单。<br>点亮即隐藏。</small>
@@ -149,6 +160,7 @@
       <section class="accordion subject-sidebar-section">
         <div class="subject-left-list-heading">
           <strong>左侧详细栏目</strong>
+          <input id="subjectLeftSearch" type="search" placeholder="搜索栏目名称" autocomplete="off" aria-label="搜索左侧详细栏目">
           <select id="subjectLeftType" class="subject-left-type" aria-label="作品左侧栏目类型">
             <option value="anime">动画</option>
             <option value="book">书籍</option>
@@ -158,10 +170,6 @@
             <option value="person">人物</option>
           </select>
         </div>
-        <div class="subject-left-search-row">
-          <input id="subjectLeftSearch" type="search" placeholder="搜索栏目名称并快速定位" autocomplete="off">
-        </div>
-        <div class="left-list-hint">图钉：置顶　·　右侧开关：屏蔽　·　三横线：拖动排序</div>
         <div id="subjectLeftList" class="subject-left-list"></div>
       </section>
     </section>
@@ -198,7 +206,7 @@
     <footer class="footer">
       <button id="resetDefaults" class="reset-button" type="button">恢复默认</button>
       <div class="footer-meta">
-        <span>v0.2.6 · 设置即时保存</span>
+        <span>v0.2.7 · 设置即时保存</span>
         <span class="status" id="status">设置已保存</span>
       </div>
     </footer>
