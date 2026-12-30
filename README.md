@@ -2,7 +2,9 @@
 
 一个面向 Bangumi（`bgm.tv` / `bangumi.tv` / `chii.in`）的 Chrome Manifest V3 扩展。它不重做 Bangumi、不改写收藏记录，也不接管用户的评分和完成度输入；目标是在保留作品与个人标记操作的前提下，按页面类型独立清理社区内容、频道推荐区和主页侧栏。
 
-> 当前开发版本：`0.2.7`，以 GitHub `main` 中的 v0.2.6 为基线。本版依据用户提供的未过滤 Bangumi 原始 HTML 归档核对首页发表区、动画/图书/游戏作品列表卡片和多个作品详情页 DOM；重点修复列表即时筛选、个人收藏状态识别、快捷键和弹窗界面状态记忆。自动化测试不等于真实 Chrome 页面全覆盖；仍需在用户自己的 Chrome 登录态中做最终视觉回归。
+项目介绍与安装指南：[Bangumi 清爽计划项目主页](https://trustps0912-ux.github.io/Bangumi-filtering-plugin/)。
+
+> 当前开发版本：`0.2.14`。扩展按 Bangumi 页面路径分别控制作品列表、首页、频道首页、作品详情和通用导航；不改写收藏记录，也不接管评分与完成度输入。自动化测试不能代替真实 Chrome 登录态验收。
 
 ## 核心界面
 
@@ -66,9 +68,9 @@
 
 ## 3. 顶部悬停菜单屏蔽
 
-将鼠标悬停在 Bangumi 顶部导航或右上角头像区域时，会在导航栏下方显示两张等宽的独立灰色控制面板。左侧可切换动画、书籍、音乐、游戏、三次元（默认动画）；右侧可切换我的、人物、小组、探索（默认我的）。两侧选择会保存在扩展设置中。
+本功能只提供设置选项，不会在网页中注入新的悬停面板，也不会接管或替换 Bangumi 的原生菜单。设置位于“通用 → 顶部导航栏 → 导航悬停菜单屏蔽”：左侧可切换动画、书籍、音乐、游戏、三次元（默认动画）；右侧可切换我的、人物、小组、探索（默认我的）。两侧选择会保存在扩展设置中。
 
-单独入口使用开关，同组多个入口使用点按标签；“我看 / 我读 / 我听 / 我玩”等分组名称仅作文字说明。屏蔽仅针对相应悬停子菜单中的链接，不会隐藏顶部主导航入口，也不会改变链接地址。右侧“我的”对应顶部头像展开菜单。
+单独入口使用与其他设置一致的开关，同组多个入口使用点按标签；“我看 / 我读 / 我听 / 我玩”等分组名称仅作文字说明。启用屏蔽后，只隐藏对应 Bangumi 原生悬停子菜单中的链接，不隐藏顶部主导航入口，不改变原生菜单样式或展开行为。右侧“我的”对应顶部头像展开菜单。
 
 ## 4. 作品：单个作品详情页
 
@@ -128,7 +130,7 @@ npm run build
 构建 ZIP 输出到 `dist/bangumi-clean-<version>.zip`。`dist/` 是本地构建产物，不直接纳入 Git。macOS 将源码 ZIP 解压到“下载”目录后，在终端一次性执行：
 
 ```bash
-cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.7" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
+cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.14" && chmod +x ./upload-to-github.sh && ./upload-to-github.sh
 ```
 
 脚本会验证本机 GitHub 认证、版本号与远端标签，克隆 `main`，从临时克隆中移除旧版损坏的 `bootstrap/` 快照和其一次性恢复 workflow，再同步当前源码，运行测试与构建、检查 ZIP，最后以普通 fast-forward push 提交 `main` 并推送版本标签。若 Mac 尚未配置 Git 作者，脚本只在临时克隆中使用全局身份或远端最新提交作者身份，不修改你的全局 Git 配置。它不会清理本机项目目录，不使用 `rsync --delete`，不会 force push，也不会覆盖已有标签。GitHub Actions 随后负责创建 Release 和安装 ZIP。
@@ -149,6 +151,7 @@ cd "$HOME/Downloads/Bangumi-filtering-plugin-v0.2.7" && chmod +x ./upload-to-git
 │   ├── content.css          # 首屏预隐藏与标记样式
 │   └── shared/              # 默认设置、页面规则与 browser 卡片本地数据解析
 ├── tests/                   # DOM 样本、纯函数与工程结构测试
+├── website/                 # GitHub Pages 项目介绍页与插图
 ├── upload-to-github.sh      # macOS 一键测试、构建、提交与推送脚本
 ├── CURRENT_VERSION_ISSUES.md
 ├── CHANGELOG.md
