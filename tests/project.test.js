@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.11');
+  assert.equal(packageJson.version, '0.2.12');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -608,27 +608,37 @@ test('hover navigation rules cover five media menus plus people, groups, explore
   assert.match(source, /#badgeUserPanel/);
   assert.match(source, /hoverMenuHide_\$\{menuKey\}_\$\{entry\.key\}/);
   assert.match(source, /applyHoverMenuHides\(\);/);
-  assert.match(source, /function ensureHoverMenuOverlay\(\)/);
-  assert.match(source, /positionHoverMenuOverlay\(\)/);
-  assert.match(source, /document\.body\.append\(panel\)/);
-  assert.match(source, /#headerNeue2 \.idBadgerNeue/);
+  assert.doesNotMatch(source, /ensureHoverMenuOverlay|renderHoverMenuOverlay|positionHoverMenuOverlay/);
+  assert.doesNotMatch(source, /mouseenter|mouseleave|document\.body\.append\(panel\)/);
+  assert.doesNotMatch(read('src/content.css'), /bgc-hover-overlay|bgc-hover-panel/);
 });
 
-test('hover settings UI uses two equal grey panels, remembers both selections, and provides grouped chips and single switches', () => {
+test('hover hiding controls live under General top navigation with fixed equal panels and no on-page hover UI', () => {
   const html = read('popup/popup.html');
   const popup = read('popup/popup.js');
   const css = read('popup/popup.css');
-  assert.match(html, /data-tab="hover"/);
+  assert.doesNotMatch(html, /data-tab="hover"|id="tab-hover"/);
+  assert.match(html, /data-tab="general"/);
+  assert.ok(html.indexOf('id="navSecondarySettings"') < html.indexOf('id="hoverSettingsPanels"'));
+  assert.ok(html.indexOf('id="hoverSettingsPanels"') < html.indexOf('id="footerSettings"'));
   assert.match(html, /id="hoverLeftMenu"/);
   assert.match(html, /id="hoverRightMenu"/);
   assert.match(html, /option value="anime"/);
   assert.match(html, /option value="my"/);
+  assert.match(popup, /popupUiState\.activeTab === 'hover' \? 'general'/);
   assert.match(popup, /activeHoverLeft[\s\S]*?: 'anime'/);
   assert.match(popup, /activeHoverRight[\s\S]*?: 'my'/);
   assert.match(popup, /className = 'hover-switch-row'/);
-  assert.match(popup, /settingChip\(hoverSettingKey\(menuKey, entry\.key\), entry\.label, 'setting-chip hover-menu-chip'\)/);
-  assert.match(css, /\.hover-panels \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(css, /\.hover-panel \{[\s\S]*?background: var\(--surface-2\)/);
+  assert.match(popup, /row\.append\(label, sw\)/);
+  assert.doesNotMatch(popup, /hover-item-icon|textContent = '›'/);
+  assert.match(popup, /Math\.max\(\.\.\.Object\.values\(hoverRules\.menus\)\.map\(getHoverMenuContentHeight\)\)/);
+  assert.match(popup, /setFixedHoverPanelHeight\(\)/);
+  assert.match(popup, /renderHoverMenus\(\);[\s\S]*?renderRows\(document\.querySelector\('#footerSettings'\)/);
+  assert.match(css, /\.hover-panels \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.hover-panel \{[^}]*height: calc\(var\(--hover-panel-content-height/);
+  assert.match(css, /\.hover-panel-content \{[^}]*height: var\(--hover-panel-content-height/);
+  assert.match(css, /\.accordion:not\(\[open\]\) > summary \{ min-height: 29px/);
+  assert.match(css, /\.summary-title[^}]*text-align: left/);
   assert.match(html, /经过个人喜好或第三方脚本重新排版后/);
 });
 

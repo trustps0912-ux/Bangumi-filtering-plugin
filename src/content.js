@@ -16,10 +16,6 @@
   let domReady = document.readyState !== 'loading';
   let filterRunId = 0;
   let mutationObserver = null;
-  let hoverMenuOverlay = null;
-  let hoverMenuHideTimer = null;
-  let hoverOverlayLeft = 'anime';
-  let hoverOverlayRight = 'my';
 
   const PERSONAL_CONTROL_ROOTS = [
     '#interest_segs .my_score', '#interest_segs .my_rating', '#interest_segs .myRate', '#interest_segs .star-rating',
@@ -1041,177 +1037,7 @@
     return `hoverMenuHide_${menuKey}_${itemKey}`;
   }
 
-  function renderHoverOverlayColumn(target, menuKey) {
-    const menu = globalThis.BangumiCleanHoverMenuRules?.menus?.[menuKey];
-    if (!menu) return;
-    target.replaceChildren();
-    for (const section of menu.sections) {
-      const group = document.createElement('section');
-      group.className = 'bgc-hover-group';
-      if (section.title && section.title !== '单独入口') {
-        const heading = document.createElement('div');
-        heading.className = 'bgc-hover-group-title';
-        heading.textContent = section.title;
-        group.append(heading);
-      }
-      if (section.mode === 'single') {
-        for (const entry of section.items) {
-          const key = hoverMenuSettingKey(menuKey, entry.key);
-          const row = document.createElement('button');
-          row.type = 'button';
-          row.className = `bgc-hover-switch${settings[key] ? ' active' : ''}`;
-          row.dataset.hoverSetting = key;
-          row.setAttribute('aria-pressed', String(Boolean(settings[key])));
-          const icon = document.createElement('span');
-          icon.className = 'bgc-hover-icon';
-          icon.textContent = '›';
-          icon.setAttribute('aria-hidden', 'true');
-          const label = document.createElement('span');
-          label.className = 'bgc-hover-label';
-          label.textContent = entry.label;
-          const sw = document.createElement('span');
-          sw.className = 'bgc-hover-switch-track';
-          sw.setAttribute('aria-hidden', 'true');
-          row.append(icon, label, sw);
-          group.append(row);
-        }
-      } else {
-        const chips = document.createElement('div');
-        chips.className = 'bgc-hover-chips';
-        for (const entry of section.items) {
-          const key = hoverMenuSettingKey(menuKey, entry.key);
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = `bgc-hover-chip${settings[key] ? ' active' : ''}`;
-          chip.dataset.hoverSetting = key;
-          chip.setAttribute('aria-pressed', String(Boolean(settings[key])));
-          chip.textContent = entry.label;
-          chips.append(chip);
-        }
-        group.append(chips);
-      }
-      target.append(group);
-    }
-  }
-
-  function renderHoverMenuOverlay() {
-    if (!(hoverMenuOverlay instanceof HTMLElement)) return;
-    const leftSelect = hoverMenuOverlay.querySelector('[data-hover-side="left"]');
-    const rightSelect = hoverMenuOverlay.querySelector('[data-hover-side="right"]');
-    if (leftSelect) leftSelect.value = hoverOverlayLeft;
-    if (rightSelect) rightSelect.value = hoverOverlayRight;
-    renderHoverOverlayColumn(hoverMenuOverlay.querySelector('.bgc-hover-left-content'), hoverOverlayLeft);
-    renderHoverOverlayColumn(hoverMenuOverlay.querySelector('.bgc-hover-right-content'), hoverOverlayRight);
-  }
-
-  function positionHoverMenuOverlay() {
-    if (!(hoverMenuOverlay instanceof HTMLElement)) return;
-    const header = document.querySelector('#headerNeue2');
-    if (!(header instanceof HTMLElement)) return;
-    const rect = header.getBoundingClientRect();
-    const width = Math.min(860, Math.max(320, window.innerWidth - 20));
-    hoverMenuOverlay.style.width = `${width}px`;
-    hoverMenuOverlay.style.left = `${Math.max(10, (window.innerWidth - width) / 2)}px`;
-    hoverMenuOverlay.style.top = `${Math.max(0, rect.bottom + 2)}px`;
-  }
-
-  function showHoverMenuOverlay() {
-    if (!(hoverMenuOverlay instanceof HTMLElement)) return;
-    clearTimeout(hoverMenuHideTimer);
-    positionHoverMenuOverlay();
-    hoverMenuOverlay.hidden = false;
-  }
-
-  function scheduleHideHoverMenuOverlay() {
-    clearTimeout(hoverMenuHideTimer);
-    hoverMenuHideTimer = setTimeout(() => {
-      if (!(hoverMenuOverlay instanceof HTMLElement)) return;
-      if (hoverMenuOverlay.matches(':hover')) return;
-      const nav = document.querySelector('#headerNeue2 #navMenuNeue');
-      const avatar = document.querySelector('#headerNeue2 .idBadgerNeue');
-      if (nav?.matches(':hover') || avatar?.matches(':hover')) return;
-      hoverMenuOverlay.hidden = true;
-    }, 280);
-  }
-
-  function ensureHoverMenuOverlay() {
-    if (hoverMenuOverlay?.isConnected) return;
-    const nav = document.querySelector('#headerNeue2 #navMenuNeue');
-    const avatar = document.querySelector('#headerNeue2 .idBadgerNeue');
-    if (!(nav instanceof HTMLElement)) return;
-    const panel = document.createElement('div');
-    panel.className = 'bgc-hover-overlay';
-    panel.hidden = true;
-    panel.setAttribute('aria-label', 'Bangumi 顶部悬停菜单屏蔽设置');
-
-    const makeColumn = (side, title, options, selected) => {
-      const column = document.createElement('section');
-      column.className = 'bgc-hover-panel';
-      const heading = document.createElement('div');
-      heading.className = 'bgc-hover-panel-heading';
-      const name = document.createElement('strong');
-      name.textContent = title;
-      const select = document.createElement('select');
-      select.dataset.hoverSide = side;
-      select.setAttribute('aria-label', `选择${title}`);
-      for (const [value, label] of options) {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = label;
-        select.append(option);
-      }
-      select.value = selected;
-      heading.append(name, select);
-      const content = document.createElement('div');
-      content.className = side === 'left' ? 'bgc-hover-panel-content bgc-hover-left-content' : 'bgc-hover-panel-content bgc-hover-right-content';
-      column.append(heading, content);
-      return column;
-    };
-
-    panel.append(
-      makeColumn('left', '导航菜单', [['anime', '动画'], ['book', '书籍'], ['music', '音乐'], ['game', '游戏'], ['real', '三次元']], hoverOverlayLeft),
-      makeColumn('right', '其他菜单', [['my', '我的'], ['people', '人物'], ['group', '小组'], ['explore', '探索']], hoverOverlayRight)
-    );
-    panel.addEventListener('mouseenter', () => clearTimeout(hoverMenuHideTimer));
-    panel.addEventListener('mouseleave', scheduleHideHoverMenuOverlay);
-    panel.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-hover-setting]');
-      if (!button || button.disabled) return;
-      const key = button.dataset.hoverSetting;
-      const next = !Boolean(settings[key]);
-      settings[key] = next;
-      renderHoverMenuOverlay();
-      chrome.storage.sync.set({ [key]: next }).catch(() => {});
-    });
-    panel.addEventListener('change', (event) => {
-      const select = event.target.closest('select[data-hover-side]');
-      if (!select) return;
-      if (select.dataset.hoverSide === 'left') {
-        hoverOverlayLeft = select.value;
-        settings.hoverMenuLeftSelection = hoverOverlayLeft;
-        chrome.storage.sync.set({ hoverMenuLeftSelection: hoverOverlayLeft }).catch(() => {});
-      } else {
-        hoverOverlayRight = select.value;
-        settings.hoverMenuRightSelection = hoverOverlayRight;
-        chrome.storage.sync.set({ hoverMenuRightSelection: hoverOverlayRight }).catch(() => {});
-      }
-      renderHoverMenuOverlay();
-    });
-    document.body.append(panel);
-    hoverMenuOverlay = panel;
-    renderHoverMenuOverlay();
-    nav.addEventListener('mouseenter', showHoverMenuOverlay);
-    nav.addEventListener('mouseleave', scheduleHideHoverMenuOverlay);
-    avatar?.addEventListener('mouseenter', showHoverMenuOverlay);
-    avatar?.addEventListener('mouseleave', scheduleHideHoverMenuOverlay);
-    window.addEventListener('resize', positionHoverMenuOverlay, { passive: true });
-    window.addEventListener('scroll', () => {
-      if (hoverMenuOverlay && !hoverMenuOverlay.hidden) positionHoverMenuOverlay();
-    }, { passive: true });
-  }
-
   function applyHoverMenuHides() {
-    ensureHoverMenuOverlay();
     const definitions = globalThis.BangumiCleanHoverMenuRules?.menus;
     if (!definitions) return;
     for (const [menuKey, menu] of Object.entries(definitions)) {
@@ -1509,7 +1335,6 @@
     updateChannelLayoutClasses(context, Boolean(settings.enabled));
     if (!settings.enabled) {
       filterRunId += 1;
-      if (hoverMenuOverlay) hoverMenuOverlay.hidden = true;
       return;
     }
 
@@ -1608,8 +1433,6 @@
     } catch {
       settings = { ...DEFAULTS };
     }
-    hoverOverlayLeft = ['anime', 'book', 'music', 'game', 'real'].includes(settings.hoverMenuLeftSelection) ? settings.hoverMenuLeftSelection : 'anime';
-    hoverOverlayRight = ['my', 'people', 'group', 'explore'].includes(settings.hoverMenuRightSelection) ? settings.hoverMenuRightSelection : 'my';
     settingsLoaded = true;
     queueScan(true);
     releaseBootIfReady();
@@ -1618,11 +1441,6 @@
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== 'sync') return;
     for (const [key, change] of Object.entries(changes)) settings[key] = change.newValue;
-    if (Object.keys(changes).some((key) => key.startsWith('hoverMenuHide_') || key.startsWith('hoverMenu') && key.endsWith('Selection'))) {
-      hoverOverlayLeft = settings.hoverMenuLeftSelection || 'anime';
-      hoverOverlayRight = settings.hoverMenuRightSelection || 'my';
-      renderHoverMenuOverlay();
-    }
     queueScan(true);
   });
 

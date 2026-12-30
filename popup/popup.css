@@ -395,73 +395,6 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .accordion > summary { min-height: 34px; padding-top: 7px; padding-bottom: 7px; }
 .channel-view-mode-row .channel-mode-toggle { min-height: 58px; height: 58px; max-height: 58px; }
 
-/* Hover submenu controls: two equal independent panels and compact left-aligned rows. */
-.hover-panels {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  align-items: start;
-}
-.hover-panel {
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-.hover-panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  min-height: 28px;
-  margin-bottom: 6px;
-}
-.hover-panel-heading strong { flex: 0 0 auto; color: var(--ink); font-size: 10px; }
-.hover-panel-heading select {
-  min-width: 0;
-  width: 88px;
-  padding: 5px 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-3);
-  color: var(--ink);
-  font-size: 9px;
-}
-.hover-panel-content { display: flex; flex-direction: column; gap: 6px; }
-.hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); }
-.hover-setting-group:first-child { padding-top: 0; border-top: 0; }
-.hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }
-.hover-switch-row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  min-height: 27px;
-  gap: 5px;
-  padding: 3px 5px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  text-align: left;
-}
-.hover-switch-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.hover-switch-row.active {
-  border-color: color-mix(in srgb, var(--pink) 45%, var(--line));
-  background: color-mix(in srgb, var(--pink) 12%, var(--surface-2));
-  color: var(--ink);
-}
-.hover-item-icon { flex: 0 0 13px; color: var(--pink-strong); font-size: 13px; line-height: 1; text-align: center; }
-.hover-item-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 9px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
-.hover-switch-row .switch-visual { flex: 0 0 27px; width: 27px; height: 15px; margin-left: auto; }
-.hover-switch-row .switch-visual::after { width: 11px; height: 11px; }
-.hover-switch-row.active .switch-visual::after { transform: translateX(11px); }
-.hover-chip-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-start; gap: 4px; }
-.hover-menu-chip { min-height: 25px; padding: 4px 7px; border-radius: 7px; font-size: 9px; text-align: left; }
-.hover-panel-note { margin: 8px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
-
 /* Shared compact rhythm and consistent text alignment. */
 .toggle-row { min-height: 32px; padding: 5px 8px; gap: 8px; }
 .toggle-copy { align-items: flex-start; justify-content: center; text-align: left; }
@@ -479,7 +412,6 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
   font-size: 9px;
   line-height: 1.4;
 }
-@media (max-width: 380px) { .hover-panels { grid-template-columns: 1fr; } }
 
 .channel-filter-side .toggle-copy { flex-direction: column; align-items: flex-start; justify-content: center; }
 .channel-filter-side .toggle-copy small { flex: 0 1 auto; width: 100%; text-align: left; }
@@ -487,3 +419,39 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 
 .subject-rating-setting .toggle-row { min-height: 32px; padding: 5px 8px; }
 .dock-settings-row .toggle-row { min-height: 31px; }
+
+
+/* v0.2.12: compact accordion headers; title and hint text are consistently left-aligned. */
+.accordion { margin: 6px 0; }
+.accordion:not([open]) { padding-bottom: 3px; margin-top: 5px; margin-bottom: 5px; }
+.accordion > summary { justify-content: flex-start; min-height: 32px; padding: 5px 2px; gap: 9px; }
+.accordion:not([open]) > summary { min-height: 29px; padding-top: 3px; padding-bottom: 3px; }
+.summary-with-hint { justify-content: flex-start; }
+.summary-title { flex: 0 0 auto; margin-right: auto; text-align: left; }
+.summary-hint { flex: 0 1 205px; margin-left: auto; text-align: left; }
+.filter-works > summary .summary-hint { flex-basis: 285px; text-align: left; }
+
+/* The hover-menu feature is a settings-only control under General > Top Navigation. */
+.hover-settings-block { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.hover-settings-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 1px 7px; text-align: left; }
+.hover-settings-heading h3 { margin: 0; color: var(--ink); font-size: 10px; font-weight: 760; text-align: left; }
+.hover-settings-heading small { color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }
+.hover-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.hover-panel { display: flex; flex-direction: column; min-width: 0; height: calc(var(--hover-panel-content-height, 300px) + 54px); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.hover-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex: 0 0 29px; min-height: 29px; margin-bottom: 6px; text-align: left; }
+.hover-panel-heading strong { flex: 0 1 auto; min-width: 0; color: var(--ink); font-size: 10px; text-align: left; }
+.hover-panel-heading select { flex: 0 0 88px; width: 88px; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-3); color: var(--ink); font-size: 9px; }
+.hover-panel-content { display: flex; flex: 0 0 var(--hover-panel-content-height, 300px); flex-direction: column; gap: 6px; min-height: 0; height: var(--hover-panel-content-height, 300px); overflow-y: auto; text-align: left; }
+.hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); text-align: left; }
+.hover-setting-group:first-child { padding-top: 0; border-top: 0; }
+.hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }
+.hover-switch-row { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-width: 0; min-height: 27px; gap: 6px; padding: 3px 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; text-align: left; }
+.hover-switch-row:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.hover-switch-row.active { border-color: color-mix(in srgb, var(--pink) 45%, var(--line)); background: color-mix(in srgb, var(--pink) 12%, var(--surface-2)); color: var(--ink); }
+.hover-item-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 9px; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+.hover-switch-row .switch-visual { flex: 0 0 27px; width: 27px; height: 15px; margin-left: auto; }
+.hover-switch-row .switch-visual::after { width: 11px; height: 11px; }
+.hover-switch-row.active .switch-visual::after { transform: translateX(11px); }
+.hover-chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; justify-content: stretch; gap: 4px; }
+.hover-menu-chip { width: 100%; min-width: 0; min-height: 25px; justify-content: flex-start; padding: 4px 7px; border-radius: 7px; font-size: 9px; text-align: left; }
+.hover-panel-note { margin: 7px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }

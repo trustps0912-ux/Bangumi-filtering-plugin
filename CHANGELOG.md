@@ -1,3 +1,12 @@
+## v0.2.12
+
+- Move hover-submenu hiding controls into General > Top Navigation, directly below the top navigation settings.
+- Remove the injected on-page overlay and all mouse-enter / mouse-leave triggers. Hover settings now only hide matching items in Bangumi's native menus.
+- Keep both configuration panels the same width and fixed height, calculated from the largest supported menu, independent of the currently selected menu.
+- Remove the pink chevron from individual menu switches and left-align labels, group titles, and panel text.
+- Compact collapsed accordion headers and make their titles consistently left-aligned.
+- Existing hidden-item settings and selection defaults are preserved.
+
 ## v0.2.11
 
 - Removed the homepage fill-card feature completely, including its setting, runtime height logic, and CSS.

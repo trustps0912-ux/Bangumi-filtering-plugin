@@ -29,7 +29,6 @@
       <button class="tab active" type="button" data-tab="channel">条目</button>
       <button class="tab" type="button" data-tab="home">首页</button>
       <button class="tab" type="button" data-tab="subject">作品</button>
-      <button class="tab" type="button" data-tab="hover">悬停</button>
       <button class="tab" type="button" data-tab="general">通用</button>
     </nav>
 
@@ -175,23 +174,6 @@
       </section>
     </section>
 
-    <section id="tab-hover" class="tab-panel" hidden>
-      <div class="section-heading">
-        <div><h1>悬停菜单屏蔽</h1><p>单独管理顶部导航悬停后展开的子菜单，不隐藏顶部主入口。</p></div>
-      </div>
-      <div class="hover-panels">
-        <section class="hover-panel" aria-label="左侧悬停菜单">
-          <div class="hover-panel-heading"><strong>导航菜单</strong><select id="hoverLeftMenu" aria-label="选择左侧导航菜单"><option value="anime">动画</option><option value="book">书籍</option><option value="music">音乐</option><option value="game">游戏</option><option value="real">三次元</option></select></div>
-          <div id="hoverLeftItems" class="hover-panel-content"></div>
-        </section>
-        <section class="hover-panel" aria-label="右侧悬停菜单">
-          <div class="hover-panel-heading"><strong>其他菜单</strong><select id="hoverRightMenu" aria-label="选择右侧导航菜单"><option value="my">我的</option><option value="people">人物</option><option value="group">小组</option><option value="explore">探索</option></select></div>
-          <div id="hoverRightItems" class="hover-panel-content"></div>
-        </section>
-      </div>
-      <p class="hover-panel-note">点亮表示屏蔽。单独入口使用开关；同一组内的多个入口使用点按标签。分组标题（如“我看 / 我读 / 我听”）仅作文字说明。</p>
-    </section>
-
     <section id="tab-general" class="tab-panel" hidden>
       <div class="section-heading"><div><h1>通用</h1><p>适用于所有 Bangumi 页面。</p></div></div>
 
@@ -204,6 +186,23 @@
         <h2>顶部导航栏</h2>
         <div class="nav-settings-row" id="navPrimarySettings"></div>
         <div class="nav-settings-row nav-secondary-row" id="navSecondarySettings"></div>
+        <div class="hover-settings-block">
+          <div class="hover-settings-heading">
+            <h3>导航悬停菜单屏蔽</h3>
+            <small>只隐藏鼠标悬停后展开的原生子菜单项目，不创建额外悬停界面，也不隐藏顶部主入口。</small>
+          </div>
+          <div class="hover-panels" id="hoverSettingsPanels">
+            <section class="hover-panel" aria-label="媒体导航悬停菜单屏蔽">
+              <div class="hover-panel-heading"><strong>媒体导航</strong><select id="hoverLeftMenu" aria-label="选择媒体导航菜单"><option value="anime">动画</option><option value="book">书籍</option><option value="music">音乐</option><option value="game">游戏</option><option value="real">三次元</option></select></div>
+              <div id="hoverLeftItems" class="hover-panel-content"></div>
+            </section>
+            <section class="hover-panel" aria-label="个人及社区悬停菜单屏蔽">
+              <div class="hover-panel-heading"><strong>个人 / 社区</strong><select id="hoverRightMenu" aria-label="选择个人及社区菜单"><option value="my">我的</option><option value="people">人物</option><option value="group">小组</option><option value="explore">探索</option></select></div>
+              <div id="hoverRightItems" class="hover-panel-content"></div>
+            </section>
+          </div>
+          <p class="hover-panel-note">点亮表示屏蔽。单独入口使用开关；同一组内的多个入口使用标签。分组标题仅作说明。</p>
+        </div>
       </section>
 
       <section class="general-section">
@@ -224,7 +223,7 @@
     <footer class="footer">
       <button id="resetDefaults" class="reset-button" type="button">恢复默认</button>
       <div class="footer-meta">
-        <span>v0.2.11 · 悬停菜单与界面优化</span>
+        <span>v0.2.12 · 悬停屏蔽与界面优化</span>
         <span class="status" id="status">设置已保存</span>
       </div>
     </footer>

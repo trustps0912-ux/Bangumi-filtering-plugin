@@ -29,9 +29,10 @@
     'channel-list-accordion', 'channel-home-accordion', 'home-bottom-comments-accordion',
     'home-right-accordion', 'subject-top-accordion'
   ];
-  const validTabs = ['channel', 'home', 'subject', 'hover', 'general'];
+  const validTabs = ['channel', 'home', 'subject', 'general'];
   const popupUiState = readPopupUiState();
-  let activeTab = validTabs.includes(popupUiState.activeTab) ? popupUiState.activeTab : 'channel';
+  const restoredTab = popupUiState.activeTab === 'hover' ? 'general' : popupUiState.activeTab;
+  let activeTab = validTabs.includes(restoredTab) ? restoredTab : 'channel';
   let activeChannel = rules.channels[popupUiState.activeChannel] ? popupUiState.activeChannel : 'anime';
   let activeSubjectType = subjectTypes.includes(popupUiState.activeSubjectType) ? popupUiState.activeSubjectType : 'anime';
   let saveTimer = null;
@@ -426,17 +427,13 @@
           row.className = 'hover-switch-row';
           row.dataset.setting = hoverSettingKey(menuKey, entry.key);
           row.setAttribute('aria-pressed', String(Boolean(current[row.dataset.setting])));
-          const icon = document.createElement('span');
-          icon.className = 'hover-item-icon';
-          icon.setAttribute('aria-hidden', 'true');
-          icon.textContent = '›';
           const label = document.createElement('span');
           label.className = 'hover-item-label';
           label.textContent = entry.label;
           const sw = document.createElement('span');
           sw.className = 'switch-visual';
           sw.setAttribute('aria-hidden', 'true');
-          row.append(icon, label, sw);
+          row.append(label, sw);
           group.append(row);
         }
       } else {
@@ -452,6 +449,24 @@
     }
   }
 
+  function getHoverMenuContentHeight(menu) {
+    let height = 0;
+    menu.sections.forEach((section, index) => {
+      if (index > 0) height += 12;
+      if (section.title && section.title !== '单独入口') height += 17;
+      if (section.mode === 'single') height += section.items.length * 27;
+      else height += Math.ceil(section.items.length / 2) * 29;
+    });
+    return height + 12;
+  }
+
+  function setFixedHoverPanelHeight() {
+    const wrapper = document.querySelector('#hoverSettingsPanels');
+    if (!wrapper) return;
+    const maxContentHeight = Math.max(...Object.values(hoverRules.menus).map(getHoverMenuContentHeight));
+    wrapper.style.setProperty('--hover-panel-content-height', `${Math.ceil(maxContentHeight)}px`);
+  }
+
   function renderHoverMenus() {
     const leftSelect = document.querySelector('#hoverLeftMenu');
     const rightSelect = document.querySelector('#hoverRightMenu');
@@ -459,6 +474,7 @@
     rightSelect.value = activeHoverRight;
     renderHoverPanel(document.querySelector('#hoverLeftItems'), activeHoverLeft);
     renderHoverPanel(document.querySelector('#hoverRightItems'), activeHoverRight);
+    setFixedHoverPanelHeight();
   }
 
   function renderSubject() {
@@ -642,7 +658,6 @@
     renderChannel(activeChannel);
     renderHome();
     renderSubject();
-    renderHoverMenus();
     renderGeneral();
     populateMasterState();
     updateChannelHomeMaster();
@@ -656,6 +671,7 @@
     const secondary = document.querySelector('#navSecondarySettings');
     primary.replaceChildren(...NAV_PRIMARY.map(([key, label]) => settingChip(key, label, 'nav-chip')));
     secondary.replaceChildren(...NAV_SECONDARY.map(([key, label]) => settingChip(key, label, 'nav-chip secondary-nav-chip')));
+    renderHoverMenus();
     renderRows(document.querySelector('#footerSettings'), FOOTER_ITEMS);
   }
 
