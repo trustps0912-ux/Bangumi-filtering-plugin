@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#24252a">
+<meta name="description" content="Bangumi 清爽计划 Chrome 扩展隐私政策。">
+<title>隐私政策｜Bangumi 清爽计划</title>
+<style>
+:root{color-scheme:dark;--bg:#24252a;--panel:#303137;--line:#ffffff20;--text:#f4f2f4;--muted:#bbb9c1;--pink:#e98ba0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--pink)}header{border-bottom:1px solid var(--line);padding:16px 22px}.wrap{width:min(850px,calc(100% - 32px));margin:auto}.brand{font-weight:850;text-decoration:none;color:var(--text)}.brand span{color:var(--pink)}main{padding:42px 0 70px}h1{font-size:36px;line-height:1.2;margin:8px 0 6px}h2{font-size:19px;margin:30px 0 7px}p,li{color:#d0cdd4}ul,ol{padding-left:24px}.meta{color:var(--muted);font-size:12px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:13px;padding:18px;margin:20px 0}.contact{padding:17px;border-left:3px solid var(--pink);background:#ffffff08;border-radius:0 9px 9px 0;color:var(--muted);font-size:13px}footer{border-top:1px solid var(--line);padding:20px;color:var(--muted);font-size:12px}
+</style></head>
+<body><header><div class="wrap"><a class="brand" href="index.html">Bangumi <span>清爽计划</span></a></div></header>
+<main class="wrap">
+<div class="meta">生效日期：2026 年 12 月 31 日 · 适用产品：Bangumi 清爽计划 Chrome 扩展</div>
+<h1>隐私政策</h1>
+<p>本政策说明 Bangumi 清爽计划如何处理扩展设置、当前 Bangumi 页面信息，以及为提供个人收藏状态过滤而产生的网络请求。请在安装或使用扩展前阅读。</p>
+<h2>1. 产品用途</h2>
+<p>Bangumi 清爽计划是一款由社区用户独立维护的 Chrome 扩展，用于按照用户设置整理 Bangumi 页面显示内容。它不代表 Bangumi 官方，也未获 Bangumi 官方赞助或背书。</p>
+<h2>2. 处理的信息类别</h2>
+<p><strong>用户设置：</strong>扩展保存用户主动选择的屏蔽开关、筛选条件、媒体分类偏好及界面状态。设置通过 Chrome 的 <code>chrome.storage.sync</code> 保存；当用户启用 Chrome 同步时，这些设置可能由 Chrome 同步到该用户的其他设备。弹窗临时界面状态可能保存在浏览器本地。</p>
+<p><strong>当前页面信息：</strong>扩展在当前打开的 Bangumi 页面中读取过滤所需的 DOM 信息，例如页面路径、条目编号、评分文字、卡片内容、菜单文字及页面公开显示的用户名链接。这些信息首先在用户浏览器本地处理，用来判断应当应用哪一组设置。</p>
+<p><strong>Bangumi 公开 API 请求：</strong>当用户启用作品列表的个人收藏状态过滤时，扩展会优先读取页面已经显示的收藏状态。如果页面没有提供足够信息，扩展可能使用当前 Bangumi 页面上公开显示的用户名和条目编号，直接向 Bangumi 官方公开 API（<code>https://api.bgm.tv</code>）请求相应的公开收藏信息，以判断当前作品是否符合用户选择的屏蔽条件。扩展也可能按公开条目编号查询公开条目元数据。</p>
+<div class="panel"><strong>网络传输说明</strong><p>上述请求由用户浏览器直接发送给 Bangumi API，不经过项目维护者运营的服务器。Bangumi API 服务提供方会按其自身政策处理请求及常规网络连接信息（例如 IP 地址、请求时间和客户端网络信息）。本扩展无法控制 Bangumi 对其 API 请求日志的保留或处理。</p><p>扩展不获取账户密码、Cookie、访问令牌、私信或非公开个人资料。</p></div>
+<h2>3. 信息用途</h2>
+<p>上述信息仅用于扩展的单一用途：按照用户在扩展中配置的选项，在 Bangumi 页面上显示或隐藏相应内容。扩展不会将相关信息用于广告定向、跨站追踪、信用评估、数据经纪或其他与扩展用途无关的目的。</p>
+<h2>4. 信息共享与第三方服务</h2>
+<ul><li><strong>项目维护者：</strong>扩展不会向项目维护者运营的服务器发送用户设置、用户名、收藏信息或页面内容；项目维护者不会通过扩展接收这些数据。</li><li><strong>Bangumi API：</strong>浏览器可能直接请求公开条目资料和公开收藏状态。该服务由 Bangumi 运营，适用其自身政策。</li><li><strong>Chrome Storage Sync：</strong>当用户启用 Chrome 同步时，扩展设置可能由 Chrome 同步服务在设备间同步。</li><li><strong>GitHub Pages：</strong>项目介绍页和本政策由 GitHub Pages 托管。网站访问可能产生网站托管所需的常规技术日志，此类网站访问日志与扩展页面过滤数据相互独立。</li></ul>
+<p>扩展不会出售用户数据，也不会为广告或无关目的与第三方共享用户数据。</p>
+<h2>5. 信息保留与删除</h2>
+<p>用户设置会保留在 Chrome 扩展存储中，直到用户修改或重置设置、清除相关浏览器数据、关闭 Chrome 同步或卸载扩展。扩展可能在浏览器本地短期缓存公开条目数据或公开收藏状态，以减少重复 API 请求；缓存不会发送给项目维护者，也不用于其他目的。用户可以清除扩展相关浏览器数据或卸载扩展删除本地缓存。Bangumi API 服务方收到的请求日志不由本扩展控制。</p>
+<h2>6. 用户选择与控制</h2>
+<ol><li>在扩展弹窗中关闭总开关或单独关闭相应过滤功能；</li><li>修改或重置扩展设置；</li><li>在 Chrome 扩展设置中移除本扩展；</li><li>在 Chrome 设置中管理扩展数据同步；</li><li>关闭个人收藏状态过滤，以避免该过滤功能触发新的收藏状态查询。</li></ol>
+<p>关闭扩展或相关过滤功能后，扩展不再为该功能继续发起新的查询；此前已由 Bangumi API 服务方接收的请求日志不受本扩展控制。</p>
+<h2>7. 安全</h2>
+<p>扩展尽量在浏览器本地处理页面信息，并仅使用其声明的 Chrome 权限和 Bangumi API 主机访问权限。网络请求使用 HTTPS。请从项目 GitHub 仓库或正式发布页面获取扩展，避免安装来源不明的修改版本。</p>
+<h2>8. 儿童</h2><p>本扩展不是面向儿童设计的服务，也不以儿童为目标用户。扩展不主动收集儿童个人资料。</p>
+<h2>9. 政策变更</h2><p>当扩展的数据处理方式或功能发生重要变化时，本页面将更新生效日期及相关说明。建议用户升级前查看最新政策。</p>
+<h2>10. 联系</h2><div class="contact">如对本政策或扩展的数据处理方式有疑问，请通过 <a href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues">GitHub Issues</a> 联系项目维护者。请不要在公开 Issue 中提交密码、访问令牌、Cookie 或其他敏感信息。</div>
+</main><footer><div class="wrap">Bangumi 清爽计划 · 独立社区工具，非 Bangumi 官方项目 · <a href="index.html">返回项目主页</a></div></footer>
+</body></html>
