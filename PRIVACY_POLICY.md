@@ -1,83 +1,62 @@
-# 隐私政策｜Bangumi 清爽计划
+# Bangumi 清爽计划｜隐私政策 / Privacy Policy
 
-**生效日期：2026 年 12 月 31 日**  
-**适用产品：** Bangumi 清爽计划 Chrome 扩展  
-**维护者：** Bangumi 清爽计划项目维护者  
-**联系与反馈：** [GitHub Issues](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues)
+**生效日期 / Effective date：2026-12-31**  
+**产品 / Product：** Bangumi 清爽计划 Chrome 扩展  
+**联系 / Contact：** [GitHub Issues](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues)  
+**在线政策 / Online policy：** https://trustps0912-ux.github.io/Bangumi-filtering-plugin/privacy.html
 
-本政策说明 Bangumi 清爽计划如何处理扩展设置、当前 Bangumi 页面信息以及为提供个人收藏状态过滤而产生的网络请求。请在安装或使用扩展前阅读。
+## 中文
 
-## 1. 产品用途
+### 1. 扩展用途
+Bangumi 清爽计划根据用户主动选择的设置，在浏览器中整理 Bangumi 页面显示内容，包括首页模块、作品列表、作品详情区域和导航菜单。扩展由社区用户独立维护，与 Bangumi 官方无隶属、赞助或背书关系；不会代表用户修改 Bangumi 账户资料、收藏、评分或观看进度。
 
-Bangumi 清爽计划是一款由社区用户独立维护的浏览器扩展，用于按照用户设置整理 Bangumi 网页显示内容。扩展不代表 Bangumi 官方，也未获 Bangumi 官方赞助或背书。
+### 2. 处理的信息
+- **扩展设置：** 用户选择的开关、筛选条件、媒体分类偏好和界面状态通过 Chrome Storage Sync（`chrome.storage.sync`）保存。用户启用 Chrome 同步时，这些设置可能由 Chrome/Google 同步到该用户的其他设备。
+- **当前页面信息：** 扩展在受支持的 Bangumi 页面中读取过滤所需的信息，例如页面路径、作品编号、评分文字、卡片和菜单文字，以及页面公开显示的用户名链接。这些信息在用户浏览器中处理。用户触发相关键盘快捷键时，扩展使用 Chrome Tabs 权限识别当前活动标签页，以判断快捷键是否适用于 Bangumi 作品列表。
+- **Bangumi 公共 API：** 用户启用个人收藏状态过滤时，扩展先尝试使用页面已显示的收藏状态；信息不足时，浏览器可能直接向 `https://api.bgm.tv` 请求公开收藏信息。请求可能包含页面公开显示的 Bangumi 用户名、作品类型、收藏状态筛选条件和分页参数。扩展也可能按作品编号请求公开作品元数据。
 
-扩展的核心功能是在用户浏览 Bangumi 时，识别当前页面类型，并在浏览器中隐藏用户选择的页面模块、作品卡片或原生导航子菜单。
+这些 API 请求由用户浏览器通过 HTTPS 直接发送给 Bangumi，不经过项目维护者运营的服务器。Bangumi 可能按其自身政策处理请求及常规网络信息，例如 IP 地址、请求时间和技术请求信息。扩展不读取 Bangumi 密码、Cookie、访问令牌、私信或非公开账户资料，也不会将页面内容或扩展设置上传给项目维护者。
 
-## 2. 处理的信息类别
+### 3. 本地存储与保留
+用户设置保存在 Chrome 扩展存储中。扩展还可能在浏览器本地缓存公开作品元数据（约 4 小时）和公开收藏作品编号（约 30 分钟），以减少重复 API 请求。缓存保存在 `chrome.storage.local`，不会发送给项目维护者。用户可通过清除扩展数据或卸载扩展删除本地数据；Chrome 同步数据由用户的 Chrome/Google 账户设置管理。
 
-### 2.1 用户设置
-扩展保存用户主动选择的屏蔽开关、筛选条件、媒体分类偏好及界面状态。设置使用 Chrome 的 `chrome.storage.sync` 保存；当用户在 Chrome 中启用同步时，Chrome 可能会将这些扩展设置同步到该用户的其他 Chrome 设备。扩展不将这些设置发送到项目维护者运营的服务器。
+### 4. 用途与共享
+信息仅用于按用户设置过滤 Bangumi 页面，不用于广告定向、跨站追踪、信用评估、数据经纪或其他无关目的。项目维护者不运营收集扩展页面信息或用户设置的服务器。启用相关功能时，浏览器可能直接向 Bangumi API 请求公开作品资料或公开收藏状态；Chrome Sync 可能同步用户设置。项目网站由 GitHub Pages 托管，GitHub 可能处理网站正常运行所需的技术请求日志，这与扩展页面过滤数据相互独立。
 
-弹窗中的临时界面状态可能保存在扩展本地的浏览器存储中。
+扩展不出售用户数据，不为广告或无关目的共享用户数据，也不包含广告或跨站分析追踪功能。
 
-### 2.2 当前页面信息
-扩展在当前打开的 Bangumi 页面中读取完成页面过滤所需的 DOM 信息，例如页面路径、条目编号、评分文字、卡片内容、菜单文字及页面上公开显示的用户名链接。这些信息首先在用户浏览器中处理，用来判断应当应用哪一组设置。
+### 5. 用户控制
+用户可以在扩展弹窗关闭总开关或单独关闭功能、修改或重置设置、关闭个人收藏状态过滤、通过 Chrome 卸载扩展，以及在 Chrome/Google 账户设置中管理同步。关闭功能后，扩展不会为该功能继续发起新的请求；已发送给 Bangumi API 的请求及其服务端日志不受扩展控制。
 
-扩展不会把用户的完整浏览历史、当前页面内容或页面 DOM 上传给项目维护者。
+### 6. 安全、儿童与政策变更
+扩展尽量在浏览器本地处理页面信息，并通过 HTTPS 连接 Bangumi 公共 API。本扩展不是面向儿童设计或营销的服务，也不主动收集儿童个人资料。如数据处理方式发生重要变化，本政策将更新并修改生效日期。
 
-### 2.3 Bangumi 公开 API 请求
-当用户启用作品列表的个人收藏状态过滤时，扩展会优先读取页面自身已经显示的收藏状态。如果页面没有提供足够信息，扩展可能使用当前 Bangumi 页面上公开显示的用户名和条目编号，直接向 Bangumi 官方公开 API（`https://api.bgm.tv`）请求相应的公开收藏信息，以判断当前作品是否属于用户选择屏蔽的状态。
+## English
 
-为了支持页面信息显示或过滤，扩展也可能根据公开条目编号查询 Bangumi 公开条目元数据。
+### 1. Extension Purpose
+Bangumi Clean uses settings chosen by the user to adjust displayed content on Bangumi pages, including homepage modules, subject lists, subject detail sections, and navigation menus. It is independently maintained by a community developer and is not affiliated with, sponsored by, or endorsed by Bangumi. It does not modify the user's Bangumi profile, collections, ratings, or watching progress.
 
-这些请求由用户浏览器直接发送给 Bangumi API，不经过项目维护者的服务器。Bangumi API 服务提供方会按照其自身的服务条款和隐私政策处理收到的请求及常规网络连接信息（例如 IP 地址、请求时间和客户端网络信息）。本扩展无法控制 Bangumi 对其 API 请求日志的保留或处理。
+### 2. Information Processed
+- **Extension settings:** User-selected toggles, filtering criteria, media-category preferences, and interface settings are stored using Chrome Storage Sync (`chrome.storage.sync`). If the user enables Chrome Sync, these settings may be synchronized across that user's Chrome devices.
+- **Current page information:** On supported Bangumi pages, the extension reads information needed for filtering, such as the page path, subject IDs, visible rating text, card and menu text, and publicly displayed username links. This information is processed in the user's browser. When a relevant keyboard shortcut is invoked, the Chrome Tabs permission is used to identify the active tab and determine whether the shortcut applies to a Bangumi subject-list page.
+- **Public Bangumi API:** When personal collection-status filtering is enabled, the extension first tries to use collection status already displayed on the page. If insufficient, the browser may directly request public collection information from `https://api.bgm.tv`. Requests may include the publicly displayed Bangumi username, subject type, selected collection-status filters, and pagination parameters. The extension may also request public subject metadata by subject ID.
 
-扩展只为当前页面过滤目的使用上述公开信息，不尝试绕过访问控制，也不获取账户密码、Cookie、访问令牌或非公开资料。
+These API requests are sent directly from the user's browser to Bangumi over HTTPS and do not pass through a server operated by the maintainer. Bangumi may process requests and ordinary network information, such as IP address, request time, and technical request data, under its own policies. The extension does not read Bangumi passwords, cookies, access tokens, private messages, or non-public account information, and does not upload page content or extension settings to the maintainer.
 
-## 3. 信息用途
+### 3. Local Storage and Retention
+Settings are stored in Chrome extension storage. The extension may also cache public subject metadata locally for approximately 4 hours and public collection subject IDs for approximately 30 minutes to reduce repeated API requests. These caches are stored in `chrome.storage.local` and are not sent to the maintainer. Users can remove local data by clearing extension data or uninstalling the extension. Chrome Sync data is managed through the user's Chrome/Google account settings.
 
-上述信息仅用于以下单一目的：按照用户在扩展中配置的选项，在 Bangumi 页面上显示或隐藏相应的内容。
+### 4. Use and Sharing
+Information is used only to apply the user's Bangumi display-filtering settings, not for targeted advertising, cross-site tracking, credit evaluation, data brokerage, or unrelated purposes. The maintainer does not operate a server that collects extension page information or user settings. When relevant features are enabled, the browser may directly request public subject information or public collection status from the Bangumi API; Chrome Sync may synchronize settings. The project website is hosted by GitHub Pages, which may process technical request logs needed to operate the website. This is separate from the extension's page filtering.
 
-扩展不会将相关信息用于广告定向、跨站追踪、信用评估、数据经纪、与扩展单一用途无关的画像或其他无关用途。
+The extension does not sell user data, share it for advertising or unrelated purposes, or include advertising or cross-site analytics tracking.
 
-## 4. 信息共享与第三方服务
+### 5. User Controls
+Users can turn off the extension globally or disable individual filters, modify or reset settings, disable personal collection-status filtering, uninstall the extension through Chrome, and manage Chrome Sync through their Chrome/Google account settings. When a feature is disabled, the extension will not make new requests for that feature. Requests already sent to the Bangumi API and logs held by that service are outside the extension's control.
 
-- **项目维护者：** 扩展不会向项目维护者运营的服务器发送用户设置、用户名、收藏信息或页面内容；项目维护者不会通过扩展接收这些数据。
-- **Bangumi API：** 为完成用户启用的公开收藏状态过滤或获取公开条目资料，浏览器可能直接向 Bangumi API 发送上述第 2.3 节所述请求。该服务由 Bangumi 运营，适用其自身政策。
-- **Chrome Storage Sync：** 用户启用 Chrome 同步后，扩展设置可能由 Google/Chrome 的同步服务在用户设备间同步，适用 Google 的相关隐私条款。
-- **GitHub Pages：** 项目介绍页和本隐私政策由 GitHub Pages 托管。访问网站时，GitHub 作为网站托管服务提供方可能处理正常网站请求所需的日志和技术信息。此网站托管与扩展的页面过滤数据处理相互独立。
+### 6. Security, Children, and Policy Changes
+The extension processes page information locally wherever possible and uses HTTPS to connect to the Bangumi public API. It is not designed or marketed for children and does not knowingly collect children's personal information. If the extension's data practices materially change, this policy will be updated and its effective date revised.
 
-扩展不会出售用户数据，也不会为了广告或无关目的与第三方共享用户数据。
+---
 
-## 5. 信息保留与删除
-
-用户设置在用户的 Chrome 扩展存储中保留，直到用户修改/重置设置、清除相关浏览器数据、关闭 Chrome 同步，或卸载扩展。Chrome 同步数据的同步和删除由用户的 Chrome/Google 账户设置控制。
-
-扩展可能在浏览器本地短期缓存公开条目数据或公开收藏状态，以减少重复 API 请求。该缓存不发送给项目维护者，也不用于其他目的。用户可以通过清除扩展相关浏览器数据或卸载扩展删除本地缓存。Bangumi API 服务方收到的请求日志不由本扩展控制。
-
-## 6. 用户选择与控制
-
-用户可以：
-1. 在扩展弹窗中关闭总开关或单独关闭相应过滤功能；
-2. 修改或重置扩展设置；
-3. 在 Chrome 扩展设置中移除本扩展；
-4. 在 Chrome 设置中管理扩展数据同步；
-5. 停用个人收藏状态过滤，从而避免该过滤功能触发相应的公开收藏状态查询。
-
-关闭扩展或相关过滤功能后，扩展不再为该功能继续发起新的查询；此前已由 Bangumi API 服务方接收的请求日志不受本扩展控制。
-
-## 7. 安全
-
-扩展尽量在浏览器本地处理页面信息，并仅使用其声明的 Chrome 权限和 Bangumi API 主机访问权限。网络请求使用 HTTPS。用户应从本项目的 GitHub 仓库或正式发布页面获取扩展，避免安装来源不明的修改版本。
-
-## 8. 儿童
-
-本扩展不是面向儿童设计的服务，也不以儿童为目标用户。扩展不主动收集儿童个人资料。
-
-## 9. 政策变更
-
-当扩展的数据处理方式或功能发生重要变化时，本页面将更新生效日期及相关说明。建议用户在升级或继续使用扩展前查看最新政策。
-
-## 10. 联系
-
-如对本政策或扩展的数据处理方式有疑问，请通过 [GitHub Issues](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues) 联系项目维护者。请不要在公开 Issue 中提交密码、访问令牌、Cookie 或其他敏感信息。
+This policy describes the extension's current declared permissions and implementation. It does not guarantee approval by the Chrome Web Store; store disclosures must also accurately match the exact package submitted for review.
