@@ -4,52 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202126">
-  <meta name="description" content="Bangumi 清爽计划 Chrome 扩展隐私政策，中英文版本。Privacy Policy for the Bangumi Clean Chrome extension.">
+  <meta name="description" content="Bangumi 清爽计划 Chrome 扩展隐私政策，中英文版本。">
   <title>隐私政策 / Privacy Policy｜Bangumi 清爽计划</title>
   <style>
     :root{color-scheme:dark;--bg:#202126;--panel:#292a31;--line:#ffffff20;--ink:#f4f2f5;--muted:#b9b6c0;--pink:#e88ba0}
-    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
     a{color:var(--pink)}header{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line);background:#202126ed;backdrop-filter:blur(12px)}
-    .top{width:min(850px,calc(100% - 32px));margin:auto;display:flex;justify-content:space-between;align-items:center;padding:15px 0}
-    .brand{color:var(--ink);font-weight:850;text-decoration:none}.brand b{color:var(--pink)}
-    .nav{display:flex;gap:14px;font-size:11px}main{width:min(850px,calc(100% - 32px));margin:auto;padding:34px 0 58px}
+    .top{width:min(900px,calc(100% - 32px));margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px 0}
+    .brand{color:var(--ink);font-weight:850;text-decoration:none;white-space:nowrap}.brand b{color:var(--pink)}
+    .nav{display:flex;align-items:center;gap:8px;font-size:11px}
+    .language-switch{display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:99px;background:#ffffff06}
+    .language-button{padding:4px 9px;border:0;border-radius:99px;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
+    .language-button.is-active{background:var(--pink);color:#291b20;font-weight:800}
+    body.lang-en [data-lang="zh"],body.lang-zh [data-lang="en"]{display:none!important}
+    main{width:min(850px,calc(100% - 32px));margin:auto;padding:32px 0 55px}
     .meta{color:var(--muted);font-size:11px}h1{margin:7px 0 8px;font-size:34px;line-height:1.2}
-    h2{margin:26px 0 7px;font-size:18px}p,li{color:#d0cdd5}p{margin:7px 0 12px}
-    ul,ol{padding-left:23px}li{margin:5px 0}.panel{margin:15px 0;padding:14px 17px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-    .lang{display:flex;gap:8px;margin:18px 0 24px}.lang a{padding:5px 11px;border:1px solid var(--line);border-radius:99px;text-decoration:none;font-size:11px}
-    .divider{margin:42px 0;border:0;border-top:1px solid var(--line)}.contact{padding:12px 15px;border-left:3px solid var(--pink);background:#ffffff08}
+    h2{margin:25px 0 7px;font-size:18px}p,li{color:#d0cdd5}p{margin:7px 0 12px}
+    ul,ol{padding-left:23px}li{margin:5px 0}
+    .panel{margin:14px 0;padding:13px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+    .contact{padding:12px 15px;border-left:3px solid var(--pink);background:#ffffff08}
     footer{border-top:1px solid var(--line);padding:17px max(16px,calc((100% - 850px)/2));color:var(--muted);font-size:10px}
     code{color:#f0a5b4;overflow-wrap:anywhere}
+    @media(max-width:520px){.top{align-items:flex-start;flex-direction:column}.nav{align-self:flex-end}}
   </style>
 </head>
-<body>
+<body class="lang-zh">
   <header><div class="top">
     <a class="brand" href="index.html">Bangumi <b>清爽计划</b></a>
-    <nav class="nav"><a href="#zh">中文</a><a href="#en">English</a><a href="index.html">返回主页 / Home</a></nav>
+    <nav class="nav" aria-label="Language switch">
+      <div class="language-switch" role="group" aria-label="Language">
+        <button type="button" class="language-button is-active" data-language="zh" aria-pressed="true">中文</button>
+        <button type="button" class="language-button" data-language="en" aria-pressed="false">EN</button>
+      </div>
+      <a href="index.html"><span data-lang="zh">返回主页</span><span data-lang="en">Home</span></a>
+    </nav>
   </div></header>
   <main>
-    <div class="meta">生效日期 / Effective date: 2026-12-31 · 产品 / Product: Bangumi 清爽计划 Chrome 扩展</div>
+    <div class="meta">
+      <span data-lang="zh">生效日期：2026 年 12 月 31 日 · 适用产品：Bangumi 清爽计划 Chrome 扩展</span>
+      <span data-lang="en">Effective date: December 31, 2026 · Product: Bangumi Clean Chrome Extension</span>
+    </div>
 
-    <section id="zh" lang="zh-CN">
+    <section data-lang="zh" lang="zh-CN">
       <h1>隐私政策</h1>
       <p>本政策说明 Bangumi 清爽计划 Chrome 扩展如何处理用户设置、当前 Bangumi 页面信息，以及为提供可选过滤功能而产生的网络请求。扩展由社区用户独立维护，与 Bangumi 官方无隶属、赞助或背书关系。</p>
-
       <h2>1. 扩展用途</h2>
       <p>扩展根据用户主动选择的设置，在浏览器中整理 Bangumi 页面显示内容，包括首页模块、作品列表、作品详情区域和导航菜单。扩展不会代表用户修改 Bangumi 账户资料、收藏、评分或观看进度。</p>
-
       <h2>2. 处理的信息</h2>
       <p><strong>扩展设置：</strong>用户选择的开关、筛选条件、媒体分类偏好和界面状态通过 Chrome Storage Sync（<code>chrome.storage.sync</code>）保存。用户启用 Chrome 同步时，这些设置可能由 Chrome/Google 同步服务同步到该用户的其他设备。</p>
-      <p><strong>当前页面信息：</strong>扩展在当前受支持的 Bangumi 页面中读取完成显示过滤所需的信息，例如页面路径、作品编号、评分文字、卡片和菜单文字，以及页面公开显示的用户名链接。上述信息在用户浏览器中处理。扩展还使用 Chrome Tabs 权限，在用户触发相应键盘快捷键时识别当前活动标签页，以便判断该快捷键是否适用于 Bangumi 作品列表。</p>
+      <p><strong>当前页面信息：</strong>扩展在当前受支持的 Bangumi 页面中读取完成显示过滤所需的信息，例如页面路径、作品编号、评分文字、卡片和菜单文字，以及页面公开显示的用户名链接。上述信息在用户浏览器中处理。用户触发相关键盘快捷键时，扩展使用 Chrome Tabs 权限识别当前活动标签页，以便判断快捷键是否适用于 Bangumi 作品列表。</p>
       <p><strong>公开 Bangumi API 信息：</strong>如果用户启用了个人收藏状态过滤，扩展会先尝试使用页面已经显示的收藏状态；当页面信息不足时，浏览器可能直接向 Bangumi 公共 API（<code>https://api.bgm.tv</code>）请求公开收藏信息。请求可能包含页面公开显示的 Bangumi 用户名、作品类型、收藏状态筛选条件和分页参数。扩展也可能按作品编号请求公开作品评分等元数据。</p>
-      <div class="panel">
-        <strong>网络请求说明</strong>
-        <p>这些 API 请求由用户浏览器通过 HTTPS 直接发送给 Bangumi，不经过项目维护者运营的服务器。Bangumi 作为 API 服务提供方，可能按其自身政策处理请求及常规网络连接信息，例如 IP 地址、请求时间和技术请求信息。项目维护者无法控制 Bangumi 对这些信息的处理或保留。</p>
-        <p>扩展不要求或读取 Bangumi 密码、Cookie、访问令牌、私信或非公开账户资料，也不会将页面内容或扩展设置上传给项目维护者。</p>
-      </div>
-
+      <div class="panel"><strong>网络请求说明</strong><p>这些 API 请求由用户浏览器通过 HTTPS 直接发送给 Bangumi，不经过项目维护者运营的服务器。Bangumi 作为 API 服务提供方，可能按其自身政策处理请求及常规网络连接信息，例如 IP 地址、请求时间和技术请求信息。项目维护者无法控制 Bangumi 对这些信息的处理或保留。</p><p>扩展不要求或读取 Bangumi 密码、Cookie、访问令牌、私信或非公开账户信息，也不会将页面内容或扩展设置上传给项目维护者。</p></div>
       <h2>3. 本地存储与保留</h2>
       <p>扩展会在 Chrome 扩展存储中保存用户设置。为了减少重复 API 请求，扩展还可能在浏览器本地缓存公开作品元数据（缓存有效期约 4 小时）和公开收藏作品编号（缓存有效期约 30 分钟）。这些缓存保存在 <code>chrome.storage.local</code> 中，不会发送给项目维护者。用户可通过清除扩展数据或卸载扩展删除本地数据。Chrome 同步数据的管理由用户的 Chrome/Google 账户设置控制。</p>
-
       <h2>4. 信息用途与共享</h2>
       <ul>
         <li><strong>功能用途：</strong>上述信息仅用于按用户设置过滤 Bangumi 页面内容，不用于广告定向、跨站追踪、信用评估、数据经纪或其他无关目的。</li>
@@ -59,7 +66,6 @@
         <li><strong>GitHub Pages：</strong>本项目网站与隐私政策由 GitHub Pages 托管。访问网站时，GitHub 可能处理正常网站托管所需的技术请求日志；这与扩展在 Bangumi 页面中的本地处理相互独立。</li>
       </ul>
       <p>扩展不出售用户数据，也不会为广告或无关目的共享用户数据。扩展不包含广告或跨站分析追踪功能。</p>
-
       <h2>5. 用户控制</h2>
       <ol>
         <li>在扩展弹窗中关闭总开关或单独关闭某项过滤功能；</li>
@@ -69,52 +75,37 @@
         <li>通过 Chrome/Google 账户设置管理同步数据。</li>
       </ol>
       <p>关闭某项功能后，扩展不会为该功能继续发起新的请求。已经发送给 Bangumi API 的请求及其服务端日志不受扩展控制。</p>
-
       <h2>6. 安全</h2>
       <p>扩展尽量在用户浏览器本地处理页面信息，并使用 HTTPS 连接 Bangumi 公共 API。请从本项目的 GitHub 仓库或正式发布页面获取扩展，避免安装来源不明的修改版本。</p>
-
       <h2>7. 儿童隐私</h2>
       <p>本扩展不是面向儿童设计或营销的服务，也不主动收集儿童个人资料。</p>
-
       <h2>8. 政策变更</h2>
       <p>如扩展的数据处理方式发生重要变化，本政策将相应更新并修改生效日期。建议用户定期查看本页面。</p>
-
       <h2>9. 联系方式</h2>
       <p class="contact">如对本政策或扩展的数据处理方式有疑问，请通过 <a href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues">GitHub Issues</a> 联系项目维护者。请勿在公开 Issue 中提交密码、Cookie、访问令牌或其他敏感信息。</p>
     </section>
 
-    <hr class="divider">
-
-    <section id="en" lang="en">
+    <section data-lang="en" lang="en">
       <h1>Privacy Policy</h1>
-      <p>This Privacy Policy explains how the Bangumi Clean Chrome extension handles extension settings, information from the currently viewed Bangumi page, and network requests required for optional filtering features. The extension is independently maintained by a community developer and is not affiliated with, sponsored by, or endorsed by Bangumi.</p>
-
+      <p>This Privacy Policy explains how the Bangumi Clean Chrome extension handles user settings, information from the currently viewed Bangumi page, and network requests required by optional filtering features. The extension is independently maintained by a community developer and is not affiliated with, sponsored by, or endorsed by Bangumi.</p>
       <h2>1. Extension Purpose</h2>
-      <p>The extension uses settings chosen by the user to adjust what is displayed on Bangumi pages, including homepage modules, subject lists, subject detail sections, and navigation menus. It does not make changes to the user's Bangumi account profile, collections, ratings, or watching progress on the user's behalf.</p>
-
+      <p>The extension uses settings chosen by the user to adjust displayed content on Bangumi pages, including homepage modules, subject lists, subject detail sections, and navigation menus. It does not modify the user's Bangumi account profile, collections, ratings, or watching progress on the user's behalf.</p>
       <h2>2. Information Processed</h2>
-      <p><strong>Extension settings:</strong> User-selected toggles, filtering criteria, media-category preferences, and interface settings are stored using Chrome Storage Sync (<code>chrome.storage.sync</code>). When Chrome Sync is enabled by the user, Chrome/Google may synchronize these settings across that user's Chrome devices.</p>
-      <p><strong>Current page information:</strong> On supported Bangumi pages, the extension reads information needed to apply display filters, such as the page path, subject IDs, visible rating text, card and menu text, and publicly displayed username links. This information is processed in the user's browser. The extension also uses the Chrome Tabs permission to identify the active tab when the user invokes a relevant keyboard shortcut, so it can determine whether the shortcut applies to a Bangumi subject-list page.</p>
-      <p><strong>Public Bangumi API information:</strong> When the user enables personal collection-status filtering, the extension first tries to use collection-status information already displayed on the page. If the page does not provide enough information, the browser may directly request public collection information from the Bangumi public API at <code>https://api.bgm.tv</code>. These requests may include the publicly displayed Bangumi username, subject type, selected collection-status filters, and pagination parameters. The extension may also request public subject metadata, such as rating information, by subject ID.</p>
-      <div class="panel">
-        <strong>Network request disclosure</strong>
-        <p>These API requests are sent directly from the user's browser to Bangumi over HTTPS. They do not pass through a server operated by the extension maintainer. As the API provider, Bangumi may process the requests and ordinary network information, such as IP address, request time, and technical request data, under its own policies. The maintainer does not control Bangumi's processing or retention of that information.</p>
-        <p>The extension does not request or read Bangumi passwords, cookies, access tokens, private messages, or non-public account information. It does not upload page content or extension settings to the maintainer.</p>
-      </div>
-
+      <p><strong>Extension settings:</strong> User-selected toggles, filtering criteria, media-category preferences, and interface settings are stored using Chrome Storage Sync (<code>chrome.storage.sync</code>). When the user enables Chrome Sync, Chrome/Google may synchronize these settings across that user's Chrome devices.</p>
+      <p><strong>Current page information:</strong> On supported Bangumi pages, the extension reads information needed to apply display filters, such as the page path, subject IDs, visible rating text, card and menu text, and publicly displayed username links. This information is processed in the user's browser. The Chrome Tabs permission is used when a relevant keyboard shortcut is invoked to identify the active tab and determine whether the shortcut applies to a Bangumi subject-list page.</p>
+      <p><strong>Public Bangumi API information:</strong> When personal collection-status filtering is enabled, the extension first tries to use collection-status information already displayed on the page. If the page does not provide enough information, the browser may directly request public collection information from the Bangumi public API at <code>https://api.bgm.tv</code>. These requests may include a publicly displayed Bangumi username, subject type, selected collection-status filters, and pagination parameters. The extension may also request public subject metadata, such as rating information, by subject ID.</p>
+      <div class="panel"><strong>Network requests</strong><p>These API requests are sent directly from the user's browser to Bangumi over HTTPS. They do not pass through a server operated by the maintainer. As the API provider, Bangumi may process the requests and ordinary network information, such as IP address, request time, and technical request data, under its own policies. The maintainer does not control Bangumi's processing or retention of that information.</p><p>The extension does not request or read Bangumi passwords, cookies, access tokens, private messages, or non-public account information. It does not upload page content or extension settings to the maintainer.</p></div>
       <h2>3. Local Storage and Retention</h2>
       <p>Extension settings are saved in Chrome extension storage. To reduce repeated API requests, the extension may also cache public subject metadata locally in the browser for approximately 4 hours and public collection subject IDs for approximately 30 minutes. These caches are stored in <code>chrome.storage.local</code> and are not sent to the maintainer. Users can remove local data by clearing the extension's browser data or uninstalling the extension. Chrome Sync data is managed through the user's Chrome/Google account settings.</p>
-
       <h2>4. Use and Sharing of Information</h2>
       <ul>
         <li><strong>Purpose:</strong> Information is used only to apply the user's Bangumi display-filtering settings. It is not used for targeted advertising, cross-site tracking, credit evaluation, data brokerage, or unrelated purposes.</li>
         <li><strong>Extension maintainer:</strong> The maintainer does not operate a server that collects extension page information or user settings and does not receive this information through the extension.</li>
         <li><strong>Bangumi API:</strong> When the user enables relevant features, the browser may directly request public subject information or public collection status from Bangumi as described in this policy. Bangumi's handling is governed by its own policies.</li>
         <li><strong>Chrome/Google:</strong> If the user enables Chrome Sync, extension settings may be synchronized across devices through Chrome's synchronization service.</li>
-        <li><strong>GitHub Pages:</strong> The project website and this policy are hosted by GitHub Pages. GitHub may process technical request logs needed to operate the website. Website hosting is separate from the extension's local processing of Bangumi pages.</li>
+        <li><strong>GitHub Pages:</strong> The project website and this policy are hosted by GitHub Pages. GitHub may process technical request logs needed to operate the website. This is separate from the extension's local processing of Bangumi pages.</li>
       </ul>
-      <p>The extension does not sell user data or share it for advertising or unrelated purposes. The extension does not include advertising or cross-site analytics tracking.</p>
-
+      <p>The extension does not sell user data or share it for advertising or unrelated purposes. It does not include advertising or cross-site analytics tracking.</p>
       <h2>5. User Choices and Controls</h2>
       <ol>
         <li>Turn off the extension globally or disable individual filters in the extension popup;</li>
@@ -124,20 +115,39 @@
         <li>Manage synchronization through Chrome/Google account settings.</li>
       </ol>
       <p>When a feature is disabled, the extension will not make new requests for that feature. Requests already sent to the Bangumi API and logs held by that service are outside the extension's control.</p>
-
       <h2>6. Security</h2>
-      <p>The extension processes page information locally in the user's browser wherever possible and uses HTTPS to connect to the Bangumi public API. Obtain the extension from this project's GitHub repository or official release page, and avoid modified copies from unknown sources.</p>
-
+      <p>The extension processes page information locally wherever possible and uses HTTPS to connect to the Bangumi public API. Obtain the extension from this project's GitHub repository or official release page, and avoid modified copies from unknown sources.</p>
       <h2>7. Children's Privacy</h2>
       <p>The extension is not designed or marketed for children and does not knowingly collect children's personal information.</p>
-
       <h2>8. Changes to This Policy</h2>
-      <p>If the extension's data practices materially change, this policy will be updated and its effective date will be revised. Users are encouraged to review this page periodically.</p>
-
+      <p>If the extension's data practices materially change, this policy will be updated and its effective date revised. Users are encouraged to review this page periodically.</p>
       <h2>9. Contact</h2>
       <p class="contact">For questions about this policy or the extension's data practices, contact the maintainer through <a href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues">GitHub Issues</a>. Do not post passwords, cookies, access tokens, or other sensitive information in public issues.</p>
     </section>
   </main>
-  <footer>Bangumi 清爽计划 · 独立社区工具，非 Bangumi 官方项目 · <a href="index.html">返回主页 / Back to Home</a></footer>
+  <footer>Bangumi 清爽计划 · <span data-lang="zh">独立社区工具，非 Bangumi 官方项目</span><span data-lang="en">Independent community tool, not an official Bangumi project</span> · <a href="index.html"><span data-lang="zh">返回主页</span><span data-lang="en">Back to Home</span></a></footer>
+
+  <script>
+    (() => {
+      const body = document.body;
+      const buttons = [...document.querySelectorAll('[data-language]')];
+      function setLanguage(language) {
+        const current = language === 'en' ? 'en' : 'zh';
+        body.classList.toggle('lang-en', current === 'en');
+        body.classList.toggle('lang-zh', current === 'zh');
+        document.documentElement.lang = current === 'en' ? 'en' : 'zh-CN';
+        buttons.forEach((button) => {
+          const active = button.dataset.language === current;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        try { localStorage.setItem('bangumi-clean-language', current); } catch (_) {}
+      }
+      buttons.forEach((button) => button.addEventListener('click', () => setLanguage(button.dataset.language)));
+      let saved = 'zh';
+      try { saved = localStorage.getItem('bangumi-clean-language') || 'zh'; } catch (_) {}
+      setLanguage(saved);
+    })();
+  </script>
 </body>
 </html>
