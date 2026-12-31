@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202126">
   <meta name="description" content="Bangumi 清爽计划：按照个人偏好整理 Bangumi 首页、作品列表、作品详情和导航菜单。">
-  <title>Bangumi 清爽计划｜项目介绍</title>
+  <title>Bangumi 清爽计划</title>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <main id="top">
     <section class="hero wrap">
       <div class="hero-copy">
-        <p class="eyebrow">CHROME EXTENSION · MANIFEST V3</p>
+        <p class="eyebrow">浏览器扩展 · Chrome Manifest V3</p>
         <h1><span>让 Bangumi</span><em>只留下你想看的。</em></h1>
         <p class="lead">根据个人偏好整理首页、作品列表、作品详情和导航菜单。动画、书籍、音乐、游戏与三次元页面，都可以分别设置显示规则。</p>
         <div class="hero-actions">
@@ -28,76 +28,61 @@
           <a class="button secondary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">查看 GitHub</a>
         </div>
         <div class="hero-meta">
-          <span>Chrome 111+</span>
-          <span>Manifest V3</span>
-          <span>按需启用 · 独立配置</span>
+          <span>Chrome 111 及以上</span>
+          <span>按需启用</span>
+          <span>分类独立配置</span>
         </div>
         <p class="independent-note">独立社区工具，与 Bangumi 官方无隶属、赞助或背书关系。</p>
       </div>
 
-      <div class="gallery" aria-label="扩展界面图片轮播">
+      <div class="gallery" aria-label="扩展界面截图轮播">
         <div class="slides">
           <figure class="slide is-active">
-            <img src="assets/screenshots/01.png" alt="Bangumi 清爽计划扩展设置界面">
+            <img src="assets/screenshots/01.png" alt="扩展设置界面">
           </figure>
           <figure class="slide" aria-hidden="true">
-            <img src="assets/screenshots/02.png" alt="Bangumi 清爽计划作品列表设置界面">
+            <img src="assets/screenshots/02.png" alt="作品列表设置界面">
           </figure>
           <figure class="slide" aria-hidden="true">
-            <img src="assets/screenshots/03.png" alt="Bangumi 清爽计划首页模块设置界面">
+            <img src="assets/screenshots/03.png" alt="首页模块设置界面">
           </figure>
           <figure class="slide" aria-hidden="true">
-            <img src="assets/screenshots/04.png" alt="Bangumi 清爽计划作品详情设置界面">
+            <img src="assets/screenshots/04.png" alt="作品详情设置界面">
           </figure>
         </div>
-        <div class="gallery-controls" aria-label="图片切换">
-          <button class="dot is-active" type="button" aria-label="显示第 1 张图片" aria-current="true"></button>
-          <button class="dot" type="button" aria-label="显示第 2 张图片"></button>
-          <button class="dot" type="button" aria-label="显示第 3 张图片"></button>
-          <button class="dot" type="button" aria-label="显示第 4 张图片"></button>
+        <div class="gallery-controls" aria-label="切换截图">
+          <button class="dot is-active" type="button" aria-label="第 1 张" aria-current="true"></button>
+          <button class="dot" type="button" aria-label="第 2 张"></button>
+          <button class="dot" type="button" aria-label="第 3 张"></button>
+          <button class="dot" type="button" aria-label="第 4 张"></button>
         </div>
-      </div>
-    </section>
-
-    <section class="coverage wrap" aria-label="支持的媒体分类">
-      <p class="eyebrow">支持的媒体分类</p>
-      <div class="coverage-items">
-        <span>动画</span><span>书籍</span><span>音乐</span><span>游戏</span><span>三次元</span>
       </div>
     </section>
 
     <section id="features" class="features-section">
       <div class="wrap">
         <div class="section-heading">
-          <p class="eyebrow">具体功能说明</p>
-          <h2>按板块切换，快速了解每一项功能。</h2>
-          <p>点击卡片顶部的选项，查看对应页面的管理范围与可调整内容。</p>
+          <p class="eyebrow">功能说明</p>
+          <h2>不同页面，分别管理。</h2>
+          <p>选择下方板块，查看对应功能的具体说明。</p>
         </div>
 
         <div class="details-card">
-          <div class="details-tabs" role="tablist" aria-label="功能说明分类">
+          <div class="details-tabs" role="tablist" aria-label="功能说明板块">
             <button class="details-tab is-active" id="tab-list" type="button" role="tab" aria-selected="true" aria-controls="details-panel" data-feature="list">作品列表</button>
-            <button class="details-tab" id="tab-home" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="home">首页</button>
-            <button class="details-tab" id="tab-subject" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="subject">作品详情</button>
-            <button class="details-tab" id="tab-general" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="general">导航与通用</button>
+            <button class="details-tab" id="tab-home" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="home" tabindex="-1">首页</button>
+            <button class="details-tab" id="tab-subject" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="subject" tabindex="-1">作品详情</button>
+            <button class="details-tab" id="tab-general" type="button" role="tab" aria-selected="false" aria-controls="details-panel" data-feature="general" tabindex="-1">导航与通用</button>
           </div>
 
           <div class="details-content" id="details-panel" role="tabpanel" aria-labelledby="tab-list" tabindex="0">
-            <p class="details-kicker">01 / 作品列表</p>
+            <p class="details-kicker">作品列表</p>
             <h3>筛选条目与评分信息</h3>
             <p>针对动画、书籍、音乐、游戏和三次元作品列表，分别配置最低评分、评分人数及个人收藏状态等筛选条件。也可以选择是否显示条目卡片上的评分信息。</p>
             <p>筛选规则按媒体分类独立保存。隐藏不符合条件的已加载条目，不会为了补齐列表而自动加载下一页。</p>
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="principles wrap">
-      <div>
-        <p class="eyebrow">使用原则</p>
-        <h2>由你决定显示什么。</h2>
-      </div>
-      <p>扩展按照你配置的规则调整页面显示，不替你修改 Bangumi 的收藏、评分或观看进度。需要时关闭相关设置即可恢复显示。</p>
     </section>
   </main>
 
@@ -113,55 +98,77 @@
       const gallery = document.querySelector('.gallery');
       const slides = [...document.querySelectorAll('.slide')];
       const dots = [...document.querySelectorAll('.dot')];
+
       if (gallery && slides.length === 4 && dots.length === 4) {
         let activeIndex = 0;
         let timer = null;
 
         slides.forEach((slide) => {
-          const img = slide.querySelector('img');
-          img.addEventListener('error', () => slide.classList.add('is-missing'), { once: true });
+          const image = slide.querySelector('img');
+          image.addEventListener('error', () => {
+            slide.classList.add('is-missing');
+            if (slide.classList.contains('is-active')) showNextAvailable();
+          }, { once: true });
         });
 
         function showSlide(index) {
           activeIndex = (index + slides.length) % slides.length;
           slides.forEach((slide, i) => {
-            const active = i === activeIndex;
+            const active = i === activeIndex && !slide.classList.contains('is-missing');
             slide.classList.toggle('is-active', active);
             slide.setAttribute('aria-hidden', String(!active));
           });
           dots.forEach((dot, i) => {
-            const active = i === activeIndex;
+            const active = i === activeIndex && !slides[i].classList.contains('is-missing');
             dot.classList.toggle('is-active', active);
             if (active) dot.setAttribute('aria-current', 'true');
             else dot.removeAttribute('aria-current');
+            dot.disabled = slides[i].classList.contains('is-missing');
           });
         }
+
+        function showNextAvailable() {
+          for (let i = 1; i <= slides.length; i += 1) {
+            const next = (activeIndex + i) % slides.length;
+            if (!slides[next].classList.contains('is-missing')) {
+              showSlide(next);
+              return;
+            }
+          }
+        }
+
         function stopRotation() {
           if (timer) window.clearInterval(timer);
           timer = null;
         }
+
         function startRotation() {
           stopRotation();
           if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-          timer = window.setInterval(() => showSlide(activeIndex + 1), 5000);
+          timer = window.setInterval(showNextAvailable, 5000);
         }
+
         dots.forEach((dot, index) => dot.addEventListener('click', () => {
+          if (dot.disabled) return;
           showSlide(index);
           startRotation();
         }));
+
         gallery.addEventListener('mouseenter', stopRotation);
         gallery.addEventListener('mouseleave', startRotation);
         gallery.addEventListener('focusin', stopRotation);
         gallery.addEventListener('focusout', startRotation);
         document.addEventListener('visibilitychange', startRotation);
+        showSlide(0);
         startRotation();
       }
 
       const featureTabs = [...document.querySelectorAll('.details-tab')];
       const detailsPanel = document.querySelector('#details-panel');
+
       const featureContent = {
         list: {
-          label: '01 / 作品列表',
+          label: '作品列表',
           title: '筛选条目与评分信息',
           paragraphs: [
             '针对动画、书籍、音乐、游戏和三次元作品列表，分别配置最低评分、评分人数及个人收藏状态等筛选条件。也可以选择是否显示条目卡片上的评分信息。',
@@ -169,7 +176,7 @@
           ]
         },
         home: {
-          label: '02 / 首页',
+          label: '首页',
           title: '整理首页栏目与模块',
           paragraphs: [
             '首页设置只作用于 Bangumi 首页，可分别控制底部动态与发表栏目、他人动态，以及首页左右侧的内容模块。',
@@ -177,7 +184,7 @@
           ]
         },
         subject: {
-          label: '03 / 作品详情',
+          label: '作品详情',
           title: '控制详情页显示区域',
           paragraphs: [
             '按动画、书籍、音乐、游戏和三次元等类型，独立设置作品详情页的信息项与栏目顺序。可以整理左侧资料栏，也可以选择需要隐藏的资料字段。',
@@ -185,7 +192,7 @@
           ]
         },
         general: {
-          label: '04 / 导航与通用',
+          label: '导航与通用',
           title: '简化导航与页面工具',
           paragraphs: [
             '分别管理 Bangumi 顶部导航项目、原生悬停子菜单、页面工具栏及其他通用区域。保留常用入口，减少不常使用的视觉干扰。',
@@ -194,25 +201,30 @@
         }
       };
 
-      function selectFeature(key, focusPanel = false) {
+      function selectFeature(key) {
         const data = featureContent[key];
         if (!data || !detailsPanel) return;
+
         featureTabs.forEach((tab) => {
           const active = tab.dataset.feature === key;
           tab.classList.toggle('is-active', active);
           tab.setAttribute('aria-selected', String(active));
           tab.tabIndex = active ? 0 : -1;
         });
+
         const activeTab = featureTabs.find((tab) => tab.dataset.feature === key);
         if (activeTab) detailsPanel.setAttribute('aria-labelledby', activeTab.id);
-        detailsPanel.innerHTML = '<p class="details-kicker"></p><h3></h3><p></p><p></p>';
-        detailsPanel.querySelector('.details-kicker').textContent = data.label;
-        detailsPanel.querySelector('h3').textContent = data.title;
-        [...detailsPanel.querySelectorAll('p:not(.details-kicker)')].forEach((p, i) => {
-          p.textContent = data.paragraphs[i] || '';
-          p.hidden = !data.paragraphs[i];
+
+        const kicker = detailsPanel.querySelector('.details-kicker');
+        const heading = detailsPanel.querySelector('h3');
+        const paragraphs = [...detailsPanel.querySelectorAll('.details-copy')];
+
+        kicker.textContent = data.label;
+        heading.textContent = data.title;
+        paragraphs.forEach((paragraph, index) => {
+          paragraph.textContent = data.paragraphs[index] || '';
+          paragraph.hidden = !data.paragraphs[index];
         });
-        if (focusPanel) detailsPanel.focus();
       }
 
       featureTabs.forEach((tab, index) => {
