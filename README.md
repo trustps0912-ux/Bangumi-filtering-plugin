@@ -11,19 +11,10 @@ Bangumi 清爽计划是一个面向 Bangumi（`bgm.tv`、`bangumi.tv`、`chii.in
 
 ## 界面实拍
 
-以下均为实际扩展界面截图，不使用模拟页面或生成式界面图片。
+以下为项目维护者提供的真实扩展界面截图。网页不使用生成式图片或模拟界面。
 
-### 作品列表
-![作品列表设置](website/assets/screenshots/01-item-list.webp)
+![Bangumi 清爽计划实际扩展设置界面](website/assets/screenshots/subject-page.webp)
 
-### 首页
-![首页设置](website/assets/screenshots/02-home.webp)
-
-### 作品详情
-![作品详情设置](website/assets/screenshots/03-subject.webp)
-
-### 通用设置
-![通用设置](website/assets/screenshots/04-general.webp)
 
 ## 功能用途
 
