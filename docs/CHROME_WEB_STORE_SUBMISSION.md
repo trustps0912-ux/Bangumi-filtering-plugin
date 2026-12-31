@@ -76,11 +76,15 @@ Google 的 User Data FAQ 明确说明，即使数据只在设备本地处理或�
 
 Google 的审核排错说明明确指出，**在 Chrome Web Store 商品详情页显著披露数据收集方式，可以满足显著披露要求**；如果某项数据处理未在商店详情页显著披露，则必须在该处理开始前于产品界面告知用户并取得同意。因此，保留默认开启的前提是：商店详情页在安装前充分披露上述默认行为和数据流，并确保用户能够在弹窗中方便地关闭。不要只把说明藏在隐私政策深处。
 
-建议将以下内容放在商店商品详情页的主要描述中，靠近开头，而不是只放在页面底部：
+建议将以下内容放在商店商品详情页的主要描述中，靠近开头，而不是只放在页面底部。可同时提供中文和英文版本，确保两种语言披露一致：
 
-> **个人收藏状态过滤默认开启。** 为筛选当前 Bangumi 作品列表，扩展可能读取页面公开显示的用户名和作品编号；当页面没有提供足够的收藏状态信息时，浏览器会直接向 Bangumi 公共 API（api.bgm.tv）查询公开收藏状态。请求不经过扩展维护者的服务器。你可以随时在扩展弹窗中关闭此功能。
+### 中文版本
 
-扩展弹窗的“个人收藏状态”标题附近也应常驻显示简短说明和隐私政策链接，确保用户在使用该功能时能直接了解其数据用途。若未来增加不同于上述说明的数据用途或第三方接收方，应在开始该新处理前再次显著告知并取得用户同意。
+> **个人收藏状态过滤默认开启。** 为筛选当前 Bangumi 作品列表，扩展可能读取当前页面公开显示的 Bangumi 用户名和作品编号。当页面没有提供足够的收藏状态信息时，浏览器会通过 HTTPS 直接向 Bangumi 官方公共 API（api.bgm.tv）查询公开收藏状态。请求可能包含用户名、作品类型、你选择过滤的收藏状态以及分页参数。请求不会经过本扩展维护者的服务器。查询结果仅用于判断当前作品列表中哪些条目符合你的过滤设置。你可以随时在扩展弹窗中关闭此功能。
+
+### English version
+
+> **Personal Collection Status Filtering (Enabled by Default).** To filter the current Bangumi subject list, the extension may read the publicly displayed Bangumi username and subject IDs from the current page. When collection status information is not available on the page, the browser sends the username, subject type, selected collection statuses, and pagination parameters directly to the official Bangumi public API (api.bgm.tv) over HTTPS. These requests do not pass through servers operated by the extension developer. The results are used only to determine which subjects in the current list match your filtering preferences. You can disable this feature at any time in the extension popup.
 
 
 ## 发布前检查清单
