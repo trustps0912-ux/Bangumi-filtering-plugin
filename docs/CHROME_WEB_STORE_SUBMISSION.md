@@ -42,6 +42,32 @@ Bangumi 清爽计划根据用户在扩展中配置的选项，整理 Bangumi 页
 
 不要选择“完全不处理任何用户数据”或“数据不会离开设备”的声明，因为个人收藏状态过滤可能向 Bangumi API 发送当前页面上公开可见的用户名和条目编号。
 
+## Data collection checkboxes（按当前代码审查）
+
+Google 的 User Data FAQ 明确说明，即使数据只在设备本地处理或存储，也需要披露。以下勾选建议根据当前 `manifest.json`、`src/content.js`、`src/background.js`、`src/shared/defaults.js` 和 `popup/popup.js` 的实现整理；若后续代码改变，必须重新核对。
+
+| Chrome Web Store 数据类型 | 建议 | 当前项目对应的数据与用途 |
+| --- | --- | --- |
+| Personally identifiable information（个人身份信息） | **Yes** | 从 Bangumi 页面公开显示的用户链接读取用户名；在个人收藏状态过滤需要 API 兜底时，将用户名用于 Bangumi 公共 API 请求路径。用户名属于可识别账户标识。 |
+| Web browsing activity / Web history（网页浏览活动 / 浏览历史） | **Yes** | 读取当前 Bangumi 页面路径，并在用户触发快捷键时读取活动标签页 URL，用于识别当前页面类型及快捷键适用范围。不保存完整历史记录，也不向项目维护者发送浏览历史。 |
+| User activity（用户活动） | **Yes** | 在用户启用个人收藏状态过滤时，查询与页面公开用户名对应的公开收藏状态，并仅提取作品编号用于当前列表过滤；本地缓存约 30 分钟。不是点击、鼠标、滚动或键盘行为跟踪。 |
+| Website content（网站内容） | **Yes** | 内容脚本在当前 Bangumi 页面读取必要 DOM 信息，包括页面路径、作品编号、可见评分、作品卡片、菜单和模块标题等，以确定要显示或隐藏的页面元素。页面内容在浏览器本地处理，不会整体上传给项目维护者。 |
+| Health information（健康信息） | No | 未读取或处理。 |
+| Financial and payment information（财务与支付信息） | No | 未读取或处理。 |
+| Authentication information（认证信息） | No | 不读取密码、登录凭据、Cookie 或访问令牌；API 请求不需要把 Bangumi 登录凭据交给项目维护者。 |
+| Personal communications（个人通信） | No | 不读取或传输私信、邮件或聊天内容。 |
+| Location（位置信息） | No | 不读取 GPS、精确位置或设备位置。 |
+| Form data（表单数据，如该项出现在当前表单） | No | 不读取或上传用户填写的表单内容。 |
+| User-generated content（用户生成内容，如该项出现在当前表单） | No | 不收集或上传用户撰写的评论、长评、讨论或帖子正文；页面模块仅作为显示目标被识别和隐藏。 |
+
+**重要说明：** 以上四项 Yes 是对当前代码所处理数据类型的保守披露，不表示项目维护者会收到全部这些数据。当前页面 DOM、路径和筛选设置主要在浏览器内使用；个人收藏过滤所需的用户名、作品类型、选定收藏状态和分页参数会由浏览器直接发送至 Bangumi 公共 API。项目维护者不运营接收这些内容的服务器。
+
+## Consent / affirmative disclosure blocker
+
+当前默认设置中，`excludeStatusesEnabled: true`，且默认选中全部个人收藏状态。当前代码可能在新安装后自动为个人收藏状态过滤发起 Bangumi API 查询，尚未看到一个在首次查询前展示数据用途并要求用户主动确认的专门同意步骤。
+
+Google 的 User Data FAQ 要求：涉及用户数据时，必须在产品界面内、处理开始之前，以显著方式说明数据类型和用途，并要求用户执行明确的同意动作；隐私政策或商店描述单独放置并不足以替代产品内同意。因此，**正式提交前应将个人收藏状态过滤默认关闭，并在用户首次主动开启前展示说明和明确的「同意并开启」动作**。不要仅依赖当前默认开启的开关或安装时的权限提示。
+
 ## 发布前检查清单
 
 - [ ] 在 Chrome Web Store 商品详情页填写与本说明一致的单一用途。
