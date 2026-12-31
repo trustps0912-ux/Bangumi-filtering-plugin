@@ -5,81 +5,179 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202126">
   <meta name="description" content="Bangumi 清爽计划：按个人偏好整理 Bangumi 页面显示内容。">
-  <title>Bangumi 清爽计划</title>
+  <title>Bangumi 清爽计划｜项目介绍</title>
   <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body class="lang-zh">
   <header class="site-header">
     <a class="brand" href="#top"><span class="brand-mark">BC</span><span>Bangumi <b>清爽计划</b></span></a>
-    <nav aria-label="主导航">
-      <a href="privacy.html">隐私政策 <span>Privacy</span></a>
-      <a href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <nav class="main-nav" aria-label="主导航">
+      <a href="privacy.html"><span data-lang="zh">隐私政策</span><span data-lang="en">Privacy Policy</span></a>
+      <a href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      <div class="language-switch" role="group" aria-label="Language">
+        <button type="button" class="language-button is-active" data-language="zh" aria-pressed="true">中文</button>
+        <button type="button" class="language-button" data-language="en" aria-pressed="false">EN</button>
+      </div>
     </nav>
   </header>
 
-  <main id="top" class="wrap">
-    <section class="hero">
+  <main id="top">
+    <section class="hero wrap">
       <div class="hero-copy">
         <p class="eyebrow">CHROME EXTENSION · MANIFEST V3</p>
-        <h1>让 Bangumi<br><em>只留下你想看的。</em></h1>
-        <p class="lead">根据个人偏好整理首页、作品列表、作品详情与导航菜单。动画、书籍、音乐、游戏和三次元页面，按需显示或隐藏。</p>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases" target="_blank" rel="noopener noreferrer">获取扩展</a>
-          <a class="button secondary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">查看 GitHub</a>
+        <h1 data-lang="zh">让 Bangumi<br><em>只留下你想看的。</em></h1>
+        <h1 data-lang="en">Make Bangumi<br><em>show what matters to you.</em></h1>
+        <p class="lead" data-lang="zh">根据个人偏好整理首页、作品列表、作品详情和导航菜单。动画、书籍、音乐、游戏与三次元页面，都可以分别设置显示规则。</p>
+        <p class="lead" data-lang="en">Organize Bangumi homepages, subject lists, subject details, and navigation menus. Set display rules independently for anime, books, music, games, and real-life subjects.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases" target="_blank" rel="noopener noreferrer">
+            <span data-lang="zh">获取扩展</span><span data-lang="en">Get the Extension</span>
+          </a>
+          <a class="button secondary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">
+            <span data-lang="zh">查看 GitHub</span><span data-lang="en">View on GitHub</span>
+          </a>
         </div>
-        <p class="note">独立社区工具，与 Bangumi 官方无隶属、赞助或背书关系。</p>
+        <div class="hero-meta">
+          <span>Chrome 111+</span><span>Manifest V3</span>
+          <span data-lang="zh">按需启用 · 独立配置</span>
+          <span data-lang="en">Optional · Independently configurable</span>
+        </div>
+        <p class="independent-note" data-lang="zh">独立社区工具，与 Bangumi 官方无隶属、赞助或背书关系。</p>
+        <p class="independent-note" data-lang="en">An independent community tool. Not affiliated with, sponsored by, or endorsed by Bangumi.</p>
       </div>
 
-      <div class="gallery" aria-label="扩展界面图片轮播">
-        <div class="slides" aria-live="off">
+      <div class="gallery" aria-label="Extension screenshots">
+        <div class="slides">
           <figure class="slide is-active">
-            <img src="assets/screenshots/01.png" alt="Bangumi 清爽计划扩展设置界面">
-            <div class="image-placeholder">请上传图片：<code>01.png</code></div>
-            <figcaption>扩展设置</figcaption>
+            <img src="assets/screenshots/01.png" alt="扩展设置界面" data-alt-zh="扩展设置界面" data-alt-en="Extension settings">
+            <div class="image-placeholder"><span data-lang="zh">上传截图：<code>01.png</code></span><span data-lang="en">Upload screenshot: <code>01.png</code></span></div>
           </figure>
-          <figure class="slide">
-            <img src="assets/screenshots/02.png" alt="Bangumi 清爽计划作品列表设置界面">
-            <div class="image-placeholder">请上传图片：<code>02.png</code></div>
-            <figcaption>作品列表</figcaption>
+          <figure class="slide" aria-hidden="true">
+            <img src="assets/screenshots/02.png" alt="作品列表设置界面" data-alt-zh="作品列表设置界面" data-alt-en="Subject list settings">
+            <div class="image-placeholder"><span data-lang="zh">上传截图：<code>02.png</code></span><span data-lang="en">Upload screenshot: <code>02.png</code></span></div>
           </figure>
-          <figure class="slide">
-            <img src="assets/screenshots/03.png" alt="Bangumi 清爽计划首页管理界面">
-            <div class="image-placeholder">请上传图片：<code>03.png</code></div>
-            <figcaption>首页管理</figcaption>
+          <figure class="slide" aria-hidden="true">
+            <img src="assets/screenshots/03.png" alt="首页模块设置界面" data-alt-zh="首页模块设置界面" data-alt-en="Homepage module settings">
+            <div class="image-placeholder"><span data-lang="zh">上传截图：<code>03.png</code></span><span data-lang="en">Upload screenshot: <code>03.png</code></span></div>
           </figure>
-          <figure class="slide">
-            <img src="assets/screenshots/04.png" alt="Bangumi 清爽计划作品详情设置界面">
-            <div class="image-placeholder">请上传图片：<code>04.png</code></div>
-            <figcaption>作品详情</figcaption>
+          <figure class="slide" aria-hidden="true">
+            <img src="assets/screenshots/04.png" alt="作品详情设置界面" data-alt-zh="作品详情设置界面" data-alt-en="Subject detail settings">
+            <div class="image-placeholder"><span data-lang="zh">上传截图：<code>04.png</code></span><span data-lang="en">Upload screenshot: <code>04.png</code></span></div>
           </figure>
         </div>
-        <div class="gallery-controls" aria-label="切换图片">
-          <button class="dot is-active" type="button" aria-label="显示第 1 张图片" aria-current="true"></button>
-          <button class="dot" type="button" aria-label="显示第 2 张图片"></button>
-          <button class="dot" type="button" aria-label="显示第 3 张图片"></button>
-          <button class="dot" type="button" aria-label="显示第 4 张图片"></button>
-          <span class="gallery-hint">每 5 秒自动切换</span>
+        <div class="gallery-controls" aria-label="Screenshot navigation">
+          <button class="dot is-active" type="button" aria-label="第 1 张图片" aria-current="true"></button>
+          <button class="dot" type="button" aria-label="第 2 张图片"></button>
+          <button class="dot" type="button" aria-label="第 3 张图片"></button>
+          <button class="dot" type="button" aria-label="第 4 张图片"></button>
         </div>
       </div>
     </section>
 
-    <section class="capabilities" aria-label="主要功能">
-      <span>作品列表筛选</span>
-      <span>首页模块整理</span>
-      <span>作品详情控制</span>
-      <span>导航菜单管理</span>
+    <section class="coverage wrap">
+      <div class="coverage-title">
+        <p class="eyebrow" data-lang="zh">支持的媒体分类</p>
+        <p class="eyebrow" data-lang="en">SUPPORTED CATEGORIES</p>
+      </div>
+      <div class="coverage-items">
+        <span data-lang="zh">动画</span><span data-lang="en">Anime</span>
+        <span data-lang="zh">书籍</span><span data-lang="en">Books</span>
+        <span data-lang="zh">音乐</span><span data-lang="en">Music</span>
+        <span data-lang="zh">游戏</span><span data-lang="en">Games</span>
+        <span data-lang="zh">三次元</span><span data-lang="en">Real Life</span>
+      </div>
+    </section>
+
+    <section id="features" class="features-section">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow" data-lang="zh">功能说明</p>
+          <p class="eyebrow" data-lang="en">WHAT YOU CAN CONTROL</p>
+          <h2 data-lang="zh">按页面分区整理，不需要的内容交给开关。</h2>
+          <h2 data-lang="en">Control each part of Bangumi, one setting at a time.</h2>
+          <p data-lang="zh">把不同页面的显示规则分开管理，保留常用内容，也能随时恢复原状。</p>
+          <p data-lang="en">Manage display rules separately across page types. Keep the sections you use and restore them whenever you like.</p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-top"><span class="feature-number">01</span><span data-lang="zh">作品列表</span><span data-lang="en">SUBJECT LISTS</span></div>
+            <h3 data-lang="zh">筛选条目与评分信息</h3>
+            <h3 data-lang="en">Filter subjects and rating details</h3>
+            <p data-lang="zh">按媒体分类配置最低评分、评分人数和个人收藏状态等条件；也可以控制列表卡片上的评分信息是否显示。各类媒体可以使用不同的筛选设置。</p>
+            <p data-lang="en">Set minimum scores, rating counts, and personal collection-status filters by media category. You can also choose whether rating details appear on list cards, with separate settings for each category.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top"><span class="feature-number">02</span><span data-lang="zh">首页</span><span data-lang="en">HOMEPAGE</span></div>
+            <h3 data-lang="zh">整理首页栏目与模块</h3>
+            <h3 data-lang="en">Organize homepage sections</h3>
+            <p data-lang="zh">分别管理首页动态、栏目内容和侧边模块。按自己的浏览习惯隐藏不需要的区域，不必影响作品列表或作品详情页的独立设置。</p>
+            <p data-lang="en">Manage homepage updates, content sections, and side modules independently. Hide areas you do not use without changing the separate rules for subject lists or detail pages.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top"><span class="feature-number">03</span><span data-lang="zh">作品详情</span><span data-lang="en">SUBJECT DETAILS</span></div>
+            <h3 data-lang="zh">控制详情页显示区域</h3>
+            <h3 data-lang="en">Choose what appears on detail pages</h3>
+            <p data-lang="zh">根据媒体类型管理评论、长评、讨论版、吐槽箱及详情页信息项。不同区域可以独立控制，让作品资料更符合自己的阅读习惯。</p>
+            <p data-lang="en">Manage comments, reviews, discussion boards, timeline posts, and detail-page information fields by media type. Each area can be controlled independently.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-top"><span class="feature-number">04</span><span data-lang="zh">导航与通用</span><span data-lang="en">NAVIGATION & GENERAL</span></div>
+            <h3 data-lang="zh">简化导航与页面工具</h3>
+            <h3 data-lang="en">Simplify navigation and page tools</h3>
+            <p data-lang="zh">管理 Bangumi 顶部导航项目、原生悬停子菜单和页面工具区域。保留需要的入口，减少页面中不常使用的视觉干扰。</p>
+            <p data-lang="en">Manage Bangumi's top navigation items, native hover submenus, and page utility areas. Keep the shortcuts you need and reduce visual distractions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="principles wrap">
+      <div>
+        <p class="eyebrow" data-lang="zh">使用原则</p><p class="eyebrow" data-lang="en">DESIGN PRINCIPLES</p>
+        <h2 data-lang="zh">由你决定显示什么。</h2>
+        <h2 data-lang="en">Your pages, your preferences.</h2>
+      </div>
+      <p data-lang="zh">扩展按照你配置的规则调整页面显示，不替你修改 Bangumi 的收藏、评分或观看进度。需要时关闭相关设置即可恢复显示。</p>
+      <p data-lang="en">The extension adjusts page visibility according to your settings. It does not change your Bangumi collections, ratings, or watching progress. Turn off a filter whenever you want to restore the content.</p>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span>© Bangumi 清爽计划 · 独立社区工具</span>
-      <a href="privacy.html">隐私政策 / Privacy Policy</a>
+      <span data-lang="zh">© Bangumi 清爽计划 · 独立社区工具</span>
+      <span data-lang="en">© Bangumi Clean · Independent community tool</span>
+      <a href="privacy.html"><span data-lang="zh">隐私政策</span><span data-lang="en">Privacy Policy</span></a>
     </div>
   </footer>
 
   <script>
     (() => {
+      const body = document.body;
+      const languageButtons = [...document.querySelectorAll('[data-language]')];
+      function setLanguage(language) {
+        const current = language === 'en' ? 'en' : 'zh';
+        body.classList.toggle('lang-en', current === 'en');
+        body.classList.toggle('lang-zh', current === 'zh');
+        document.documentElement.lang = current === 'en' ? 'en' : 'zh-CN';
+        languageButtons.forEach((button) => {
+          const active = button.dataset.language === current;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        document.querySelectorAll('[data-alt-zh][data-alt-en]').forEach((img) => {
+          img.alt = current === 'en' ? img.dataset.altEn : img.dataset.altZh;
+        });
+        try { localStorage.setItem('bangumi-clean-language', current); } catch (_) {}
+      }
+      languageButtons.forEach((button) => button.addEventListener('click', () => setLanguage(button.dataset.language)));
+      let savedLanguage = 'zh';
+      try { savedLanguage = localStorage.getItem('bangumi-clean-language') || 'zh'; } catch (_) {}
+      setLanguage(savedLanguage);
+
       const gallery = document.querySelector('.gallery');
       const slides = [...document.querySelectorAll('.slide')];
       const dots = [...document.querySelectorAll('.dot')];
@@ -87,12 +185,11 @@
 
       let activeIndex = 0;
       let timer = null;
-
       slides.forEach((slide) => {
-        const image = slide.querySelector('img');
-        const showMissing = () => slide.classList.add('is-missing');
-        image.addEventListener('error', showMissing, { once: true });
-        if (image.complete && image.naturalWidth === 0) showMissing();
+        const img = slide.querySelector('img');
+        const markMissing = () => slide.classList.add('is-missing');
+        img.addEventListener('error', markMissing, { once: true });
+        if (img.complete && img.naturalWidth === 0) markMissing();
       });
 
       function showSlide(index) {
@@ -109,25 +206,19 @@
           else dot.removeAttribute('aria-current');
         });
       }
-
       function stopRotation() {
         if (timer) window.clearInterval(timer);
         timer = null;
       }
-
       function startRotation() {
         stopRotation();
         if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         timer = window.setInterval(() => showSlide(activeIndex + 1), 5000);
       }
-
-      dots.forEach((dot, index) => {
-        dot.addEventListener('click', () => {
-          showSlide(index);
-          startRotation();
-        });
-      });
-
+      dots.forEach((dot, index) => dot.addEventListener('click', () => {
+        showSlide(index);
+        startRotation();
+      }));
       gallery.addEventListener('mouseenter', stopRotation);
       gallery.addEventListener('mouseleave', startRotation);
       gallery.addEventListener('focusin', stopRotation);
