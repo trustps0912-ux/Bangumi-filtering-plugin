@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bangumi 清爽计划</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body data-theme="system">
+  <main class="app">
+    <header class="topbar">
+      <img class="brand-icon" src="../icons/icon48.png" alt="Bangumi">
+      <div class="brand-copy">
+        <div class="brand-title">Bangumi <span>清爽计划</span></div>
+        <div class="brand-subtitle">只保留你真正想看的内容</div>
+      </div>
+      <label class="master-switch" title="启用或停用全部过滤">
+        <input id="enabled" type="checkbox">
+        <span class="switch-track"></span>
+      </label>
+    </header>
+
+    <nav class="tabs" aria-label="设置分类">
+      <button class="tab active" type="button" data-tab="channel">条目</button>
+      <button class="tab" type="button" data-tab="home">主页</button>
+      <button class="tab" type="button" data-tab="subject">作品</button>
+      <button class="tab" type="button" data-tab="general">通用</button>
+    </nav>
+
+    <section id="tab-channel" class="tab-panel">
+      <div class="section-heading">
+        <div><h1>条目</h1><p>动画、书籍、音乐、游戏和三次元分别设置。</p></div>
+      </div>
+      <div class="group-label">条目类型</div>
+      <select id="channelType" class="channel-select">
+        <option value="anime">动画</option>
+        <option value="book">书籍</option>
+        <option value="music">音乐</option>
+        <option value="game">游戏</option>
+        <option value="real">三次元</option>
+      </select>
+
+      <details class="accordion filter-works" open>
+        <summary>作品列表</summary>
+        <div class="threshold-grid">
+          <div class="filter-card">
+            <label for="channelMinScore"><strong>最低评分</strong></label>
+            <div class="number-input"><input id="channelMinScore" type="number" min="0" max="10" step="0.1"><b>/ 10</b></div>
+          </div>
+          <div class="filter-card">
+            <label for="channelMinRatingCount"><strong>最低评分人数</strong></label>
+            <div class="number-input"><input id="channelMinRatingCount" type="number" min="0" step="1"><b>人</b></div>
+          </div>
+        </div>
+        <div id="channelCardRating" class="chip-grid"></div>
+        <div class="status-filter-heading">个人收藏状态</div>
+        <div id="channelStatusFilters" class="status-chips" role="group" aria-label="过滤个人收藏状态"></div>
+        <small class="hint">仅对网址包含 /browser 的作品列表生效。隐藏条目目前不会自动补位或额外加载下一页；当前页可能少于原始数量。</small>
+      </details>
+
+      <details class="accordion">
+        <summary id="channelHomeSummary">动画主页</summary>
+        <button id="channelHomeMaster" class="master-chip" type="button" aria-pressed="false">一键屏蔽</button>
+        <div id="channelModuleSettings" class="chip-grid"></div>
+      </details>
+
+      <div class="group-label">分类（右侧）</div>
+      <div id="channelFilterSettings" class="chip-grid"></div>
+    </section>
+
+    <section id="tab-home" class="tab-panel" hidden>
+      <div class="section-heading">
+        <div><h1>主页净化</h1><p>只作用于 Bangumi 首页。</p></div>
+        <button id="reset" class="text-button" type="button">恢复默认</button>
+      </div>
+
+      <div class="group-label">社区相关</div>
+      <div id="homeCommunity" class="chip-grid"></div>
+
+      <div class="group-label">推广</div>
+      <div id="homePromotion" class="chip-grid"></div>
+
+      <div class="group-label">其他</div>
+      <div id="homeOther" class="chip-grid"></div>
+    </section>
+
+    <section id="tab-subject" class="tab-panel" hidden>
+      <div class="section-heading">
+        <div><h1>作品</h1><p>只处理单个作品详情页。</p></div>
+      </div>
+      <div class="group-label">公开内容</div>
+      <div id="subjectSettings" class="chip-grid"></div>
+      <div class="notice">
+        <strong>个人标记保护</strong>
+        <p>保留收藏盒里的个人评分、完成度、进度输入、更新按钮和个人观看状态。</p>
+      </div>
+    </section>
+
+    <section id="tab-general" class="tab-panel" hidden>
+      <div class="section-heading"><div><h1>通用</h1><p>适用于所有 Bangumi 页面。</p></div></div>
+
+      <div class="group-label">底部工具栏</div>
+      <div id="dockSettings" class="chip-grid"></div>
+
+      <div class="group-label">顶部导航栏</div>
+      <div id="navSettings" class="chip-grid"></div>
+
+      <div class="group-label">全站页脚（底部栏目）</div>
+      <div id="footerSettings" class="chip-grid"></div>
+
+      <section class="appearance">
+        <div class="appearance-label">界面外观</div>
+        <div class="theme-switch" role="group" aria-label="外观模式">
+          <button type="button" data-theme-choice="system" class="theme-choice active">跟随系统</button>
+          <button type="button" data-theme-choice="dark" class="theme-choice">夜间</button>
+          <button type="button" data-theme-choice="light" class="theme-choice">日间</button>
+        </div>
+      </section>
+    </section>
+
+    <footer class="footer">
+      <span>v0.2.2 · 设置即时保存</span>
+      <span class="status" id="status">设置已保存</span>
+    </footer>
+  </main>
+  <script src="../src/shared/defaults.js"></script>
+  <script src="../src/shared/module-rules.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

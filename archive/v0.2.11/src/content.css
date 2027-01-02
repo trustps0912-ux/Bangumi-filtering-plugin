@@ -1,0 +1,220 @@
+/* Extension-owned hides; setting changes remove the markers immediately. */
+[data-bgc-hidden="true"] { display: none !important; visibility: hidden !important; }
+
+/* First-paint guard. The context class is attached at document_start. */
+html.bgc-boot.bgc-kind-subject .global_score,
+html.bgc-boot.bgc-kind-subject #global_score,
+html.bgc-boot.bgc-kind-subject .rateInfo:not(#interest_segs .rateInfo):not(#subjectPanelCollectBox .rateInfo),
+html.bgc-boot.bgc-kind-subject .ratingInfo:not(#interest_segs .ratingInfo):not(#subjectPanelCollectBox .ratingInfo),
+html.bgc-boot.bgc-kind-subject .subject_score,
+html.bgc-boot.bgc-kind-subject #subject_detail .rating_value,
+html.bgc-boot.bgc-kind-subject .ratingChart,
+html.bgc-boot.bgc-kind-subject .rating_chart,
+html.bgc-boot.bgc-kind-subject .scoreChart,
+html.bgc-boot.bgc-kind-subject .score_chart,
+html.bgc-boot.bgc-kind-subject .ratingDistribution,
+html.bgc-boot.bgc-kind-subject .rating_distribution,
+html.bgc-boot.bgc-kind-subject .ratingBars,
+html.bgc-boot.bgc-kind-subject .rating_bars,
+html.bgc-boot.bgc-kind-subject .rateGraph,
+html.bgc-boot.bgc-kind-subject .rate_graph,
+html.bgc-boot.bgc-kind-subject .scoreGraph,
+html.bgc-boot.bgc-kind-subject .score_graph,
+html.bgc-boot.bgc-kind-subject #rating_chart,
+html.bgc-boot.bgc-kind-subject #comment_list,
+html.bgc-boot.bgc-kind-subject #commentList,
+html.bgc-boot.bgc-kind-subject .comment_list,
+html.bgc-boot.bgc-kind-subject .commentList,
+html.bgc-boot.bgc-kind-subject #comment_box,
+html.bgc-boot.bgc-kind-subject #topic_list,
+html.bgc-boot.bgc-kind-subject #topicList,
+html.bgc-boot.bgc-kind-subject .topic_list,
+html.bgc-boot.bgc-kind-subject .topicList,
+html.bgc-boot.bgc-kind-subject #discussion,
+html.bgc-boot.bgc-kind-subject .discussion_list,
+html.bgc-boot.bgc-kind-subject #review_list,
+html.bgc-boot.bgc-kind-subject #reviews,
+html.bgc-boot.bgc-kind-subject .review_list,
+html.bgc-boot.bgc-kind-subject .reviewList,
+html.bgc-boot.bgc-kind-subject #subject_comments,
+html.bgc-boot.bgc-kind-subject #subject_board,
+html.bgc-boot.bgc-kind-subject #subject_reviews,
+html.bgc-boot.bgc-kind-subject #panelInterestWrapper > div.SidePanel.png_bg:first-child > div:last-child[rel="v:rating"],
+html.bgc-boot.bgc-kind-subject #panelInterestWrapper > div.SidePanel.png_bg:first-child > div:last-child:has([rel="v:rating"]) {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* The collection chart is a public aggregate module; personal score/progress form stays visible. */
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #interest_segs [id*="histogram"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #interest_segs [id*="distribution"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [id*="histogram"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [id*="distribution"] {
+  display: none !important;
+}
+
+/* Browser list cards only: don't apply this to /anime, /book, /music, /game or /real landing pages. */
+html.bgc-boot.bgc-kind-browser #columnA .rateInfo,
+html.bgc-boot.bgc-kind-browser #columnA .rate_info,
+html.bgc-boot.bgc-kind-browser #columnA .ratingInfo,
+html.bgc-boot.bgc-kind-browser #columnA .rating_info,
+html.bgc-boot.bgc-kind-browser #columnA .global_score,
+html.bgc-boot.bgc-kind-browser #columnA .subject_score,
+html.bgc-boot.bgc-kind-browser #browserItemList .rateInfo,
+html.bgc-boot.bgc-kind-browser #browserItemList .ratingInfo {
+  display: none !important;
+}
+
+/* Homepage sidebar is held until stored per-module settings are ready. */
+html.bgc-boot.bgc-kind-home #columnHomeB .sideBlock,
+html.bgc-boot.bgc-kind-home #columnHomeB .sideblock,
+html.bgc-boot.bgc-kind-home #columnHomeB .sidebar-module,
+html.bgc-boot.bgc-kind-home #columnHomeB { visibility: hidden; }
+
+/* Footer waits for settings hydration to avoid showing content that is configured as hidden. */
+html.bgc-boot #footer .col, html.bgc-boot #footer .column,
+html.bgc-boot #footer .footer_column, html.bgc-boot #footer .footerColumn,
+html.bgc-boot footer .col, html.bgc-boot footer .column { visibility: hidden; }
+
+/* Mutually-exclusive channel landing-page display modes.
+   These classes are only added for /anime, /book, /music, /game and /real. */
+html.bgc-channel-only-content #columnSubjectBrowserB,
+html.bgc-channel-only-content #columnB,
+html.bgc-channel-only-content #columnRight,
+html.bgc-channel-only-content .columnB {
+  display: none !important;
+}
+html.bgc-channel-only-content #columnSubjectBrowserA,
+html.bgc-channel-only-content #columnA,
+html.bgc-channel-only-content #columnLeft,
+html.bgc-channel-only-content .columnA {
+  float: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-right: 0 !important;
+}
+html.bgc-channel-only-categories #columnSubjectBrowserA,
+html.bgc-channel-only-categories #columnA,
+html.bgc-channel-only-categories #columnLeft,
+html.bgc-channel-only-categories .columnA {
+  display: none !important;
+}
+html.bgc-channel-only-categories #columnSubjectBrowserB,
+html.bgc-channel-only-categories #columnB,
+html.bgc-channel-only-categories #columnRight,
+html.bgc-channel-only-categories .columnB {
+  float: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin-left: 0 !important;
+}
+
+
+/* The homepage progress-card layout is intentionally not styled here until its actual component DOM is verified. */
+
+/* Preserve Bangumi's hover menus; page-only filters must never hide their UL. */
+#headerNeue2 #navMenuNeue > li:hover > ul.explore,
+#headerNeue2 #navMenuNeue > li:focus-within > ul.explore,
+#headerNeue2 #navMenuNeue > li.sfhover > ul.explore {
+  display: block !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  left: auto !important;
+}
+
+
+/* On-page hover controls: anchored directly below Bangumi's top navigation. */
+.bgc-hover-overlay {
+  position: fixed;
+  z-index: 2147483000;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  max-width: calc(100vw - 20px);
+  max-height: min(68vh, 620px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 12px;
+  background: rgba(48,49,51,.97);
+  color: #eee;
+  box-shadow: 0 12px 38px rgba(0,0,0,.42);
+  backdrop-filter: blur(14px);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.bgc-hover-overlay[hidden] { display: none !important; }
+.bgc-hover-panel {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 9px;
+  background: rgba(255,255,255,.055);
+}
+.bgc-hover-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.bgc-hover-panel-heading strong { color: #fff; font-size: 12px; font-weight: 700; }
+.bgc-hover-panel-heading select {
+  max-width: 110px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 6px;
+  background: #3b3d40;
+  color: #f2f2f2;
+  font: inherit;
+  font-size: 11px;
+}
+.bgc-hover-panel-content { display: flex; flex-direction: column; gap: 7px; }
+.bgc-hover-group { min-width: 0; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1); }
+.bgc-hover-group:first-child { padding-top: 0; border-top: 0; }
+.bgc-hover-group-title { margin: 0 0 4px; color: #b8bbc0; font-size: 10px; font-weight: 700; text-align: left; }
+.bgc-hover-switch {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 29px;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #c9cbd0;
+  cursor: pointer;
+  text-align: left;
+}
+.bgc-hover-switch:hover { background: rgba(255,255,255,.07); }
+.bgc-hover-switch.active { border-color: rgba(233,140,156,.45); background: rgba(233,140,156,.14); color: #fff; }
+.bgc-hover-icon { flex: 0 0 13px; color: #e98c9c; font-size: 15px; line-height: 1; text-align: center; }
+.bgc-hover-label { flex: 1 1 auto; min-width: 0; color: inherit; font-size: 11px; line-height: 1.25; text-align: left; }
+.bgc-hover-switch-track { position: relative; flex: 0 0 29px; width: 29px; height: 16px; margin-left: auto; border-radius: 99px; background: #707277; }
+.bgc-hover-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform .13s ease; }
+.bgc-hover-switch.active .bgc-hover-switch-track { background: #e98c9c; }
+.bgc-hover-switch.active .bgc-hover-switch-track::after { transform: translateX(13px); }
+.bgc-hover-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+.bgc-hover-chip {
+  min-height: 27px;
+  padding: 4px 9px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 7px;
+  background: rgba(255,255,255,.07);
+  color: #c8cacf;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+}
+.bgc-hover-chip:hover { background: rgba(255,255,255,.12); }
+.bgc-hover-chip.active { border-color: #e98c9c; background: #e98c9c; color: #fff; }
+@media (max-width: 560px) { .bgc-hover-overlay { grid-template-columns: 1fr; max-height: 72vh; } }

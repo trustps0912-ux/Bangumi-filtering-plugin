@@ -1,0 +1,453 @@
+(() => {
+  'use strict';
+
+  const defaults = globalThis.BangumiCleanDefaults;
+  const rules = globalThis.BangumiCleanModuleRules;
+  const subjectFields = globalThis.BangumiCleanSubjectLeftFields || [];
+  const current = { ...defaults };
+
+  const enabledInput = document.querySelector('#enabled');
+  const channelTypeInput = document.querySelector('#channelType');
+  const moduleSettings = document.querySelector('#channelModuleSettings');
+  const filterSettings = document.querySelector('#channelFilterSettings');
+  const statusFilters = document.querySelector('#channelStatusFilters');
+  const cardRatingSettings = document.querySelector('#channelCardRating');
+  const minScoreInput = document.querySelector('#channelMinScore');
+  const minCountInput = document.querySelector('#channelMinRatingCount');
+  const channelHomeMaster = document.querySelector('#channelHomeMaster');
+  const channelHomeSummary = document.querySelector('#channelHomeSummary');
+  const subjectLeftList = document.querySelector('#subjectLeftList');
+  const subjectLeftSearch = document.querySelector('#subjectLeftSearch');
+  const status = document.querySelector('#status');
+
+  let activeChannel = 'anime';
+  let saveTimer = null;
+  let draggedLeftKey = null;
+
+  const CHANNEL_MODULES = [
+    ['hideFeatured', (config) => config.featured],
+    ['hideLogs', (config) => config.logs],
+    ['hideFriends', (config) => config.friends],
+    ['hideLatest', () => '动画讨论']
+  ];
+  const FILTER_FIELDS = [
+    ['hideClassification', '分类'],
+    ['hideSource', '来源'],
+    ['hideType', '类型'],
+    ['hideTime', '时间'],
+    ['hideTags', '标签']
+  ];
+
+  const HOME_COMMUNITY = [
+    ['homeHideGroupTopics', '小组话题'],
+    ['homeHideHotDiscussions', '热门条目讨论']
+  ];
+  const HOME_PROMOTION = [
+    ['homeHideOfficialClient', '官方客户端推广'],
+    ['homeHideSumomoBoard', 'Sumomo Board'],
+    ['homeHideYearbook', '社区年鉴']
+  ];
+  const HOME_OTHER = [
+    ['homeHideDailyBroadcast', '每日放送'],
+    ['homeHideGadgetGarage', '超合金组件格纳库']
+  ];
+  const HOME_TOP = [
+    ['homeHideActivityFeed', '动态 / 吐槽 / 收藏 / 进度 / 日志', '只隐藏顶部标签栏，不隐藏下面他人的动态。'],
+    ['homeHidePublishingColumn', '发表栏目', '隐藏发表动态的输入框和发表按钮。'],
+    ['homeHideOtherActivity', '他人动态', '隐藏首页下方其他用户的动态列表。']
+  ];
+  const HOME_ALL_KEYS = [
+    ...HOME_COMMUNITY.map(([key]) => key),
+    ...HOME_PROMOTION.map(([key]) => key),
+    ...HOME_OTHER.map(([key]) => key),
+    ...HOME_TOP.map(([key]) => key)
+  ];
+
+  const DOCK_ITEMS = [
+    ['dockHideProfile', '个人'], ['dockHideNotifications', '通知'], ['dockHideMail', '邮件'],
+    ['dockHideSettings', '设置'], ['dockHideTheme', '主题'], ['dockHideSummon', '召唤']
+  ];
+  const NAV_PRIMARY = [
+    ['navHideAnime', '动画'], ['navHideBook', '书籍'], ['navHideMusic', '音乐'],
+    ['navHideGame', '游戏'], ['navHideReal', '三次元']
+  ];
+  const NAV_SECONDARY = [
+    ['navHidePeople', '人物'], ['navHideRakuen', '超展开'], ['navHideGroup', '小组'], ['navHideExplore', '探索']
+  ];
+  const FOOTER_ITEMS = [
+    ['footerHideAbout', '关于我们'], ['footerHideHelp', '获取帮助'],
+    ['footerHideRecommended', '特别推荐'], ['footerHideMore', '更多']
+  ];
+  const SUBJECT_QUICK = [
+    ['hideReviews', '评论 / 长评'], ['hideDiscussion', '讨论版'], ['hideComments', '吐槽箱']
+  ];
+  const SUBJECT_NAV_ITEMS = [
+    ['subjectTabHideChapters', '章节'], ['subjectTabHideCharacters', '角色'], ['subjectTabHideStaff', '制作人员'],
+    ['subjectTabHideRelated', '关联'], ['subjectTabHideComments', '吐槽'], ['subjectTabHideReviews', '评论'],
+    ['subjectTabHideDiscussion', '讨论版'], ['subjectTabHideLens', '透视'], ['subjectTabHideWiki', 'Wiki']
+  ];
+
+  function showStatus(message) {
+    status.textContent = message;
+  }
+
+  async function save(patch) {
+    Object.assign(current, patch);
+    showStatus('正在保存…');
+    try {
+      await chrome.storage.sync.set(patch);
+      showStatus('设置已保存');
+    } catch {
+      showStatus('保存失败，请检查扩展权限');
+    }
+    populateMasterState();
+    updateChannelHomeMaster();
+    updateHomeMaster();
+    renderStatusFilters();
+  }
+
+  function settingChip(settingKey, title, className = 'setting-chip') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.dataset.setting = settingKey;
+    button.textContent = title;
+    button.setAttribute('aria-pressed', String(Boolean(current[settingKey])));
+    button.classList.toggle('active', Boolean(current[settingKey]));
+    return button;
+  }
+
+  function toggleRow(settingKey, title, detail = '', className = 'toggle-row') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.dataset.setting = settingKey;
+    button.setAttribute('aria-pressed', String(Boolean(current[settingKey])));
+    button.classList.toggle('active', Boolean(current[settingKey]));
+    const copy = document.createElement('span');
+    copy.className = 'toggle-copy';
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    copy.append(strong);
+    if (detail) {
+      const small = document.createElement('small');
+      small.textContent = detail;
+      copy.append(small);
+    }
+    const visual = document.createElement('span');
+    visual.className = 'switch-visual';
+    visual.setAttribute('aria-hidden', 'true');
+    button.append(copy, visual);
+    return button;
+  }
+
+  function renderRows(target, entries) {
+    target.replaceChildren();
+    for (const [key, label, detail] of entries) target.append(toggleRow(key, label, detail || ''));
+  }
+
+  function channelKey(type, field) {
+    return rules.channelSettingKey(type, field);
+  }
+
+  function channelHomeKeys(type) {
+    return rules.channelHomeFields(type).map((field) => channelKey(type, field));
+  }
+
+  function updateChannelHomeMaster() {
+    const key = channelKey(activeChannel, 'onlyCategories');
+    const enabled = Boolean(current[key]);
+    channelHomeMaster.classList.toggle('active', enabled);
+    channelHomeMaster.setAttribute('aria-pressed', String(enabled));
+  }
+
+  function renderChannel(type) {
+    activeChannel = rules.channels[type] ? type : 'anime';
+    channelTypeInput.value = activeChannel;
+    const config = rules.channels[activeChannel];
+    channelHomeSummary.textContent = `${config.label}主页`;
+
+    moduleSettings.replaceChildren();
+    for (const [field, getLabel] of CHANNEL_MODULES) {
+      const key = channelKey(activeChannel, field);
+      moduleSettings.append(toggleRow(key, getLabel(config)));
+    }
+
+    filterSettings.replaceChildren();
+    for (const [field, label] of FILTER_FIELDS) {
+      filterSettings.append(toggleRow(channelKey(activeChannel, field), label, '筛选'));
+    }
+
+    cardRatingSettings.replaceChildren(
+      toggleRow(channelKey(activeChannel, 'hideCardRatings'), '公开卡片评分')
+    );
+    minScoreInput.value = Number(current[channelKey(activeChannel, 'minScore')]) || 0;
+    minCountInput.value = Number(current[channelKey(activeChannel, 'minRatingCount')]) || 0;
+    renderStatusFilters();
+    updateChannelHomeMaster();
+    updateDisabledState();
+  }
+
+  function renderStatusFilters() {
+    statusFilters.replaceChildren();
+    const config = rules.channels[activeChannel];
+    const key = rules.statusFilterKey(activeChannel);
+    const selected = new Set((Array.isArray(current[key]) ? current[key] : []).map(String));
+    for (const [statusCode, label] of config.statusLabels) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'status-chip';
+      button.textContent = label;
+      button.dataset.status = statusCode;
+      button.setAttribute('aria-pressed', String(selected.has(statusCode)));
+      button.classList.toggle('active', selected.has(statusCode));
+      button.addEventListener('click', () => {
+        const next = new Set((Array.isArray(current[key]) ? current[key] : []).map(String));
+        if (next.has(statusCode)) next.delete(statusCode); else next.add(statusCode);
+        void save({ [key]: [...next].sort((a, b) => Number(a) - Number(b)) });
+      });
+      statusFilters.append(button);
+    }
+  }
+
+  function updateHomeMaster() {
+    const allHidden = HOME_ALL_KEYS.every((key) => Boolean(current[key]));
+    const homeMaster = document.querySelector('#homeMaster');
+    homeMaster.replaceChildren(toggleRow('__homeCleanMode', '首页清爽模式', '点亮时启用首页各项净化；之后仍可单独调整下面的选项。', 'toggle-row home-master-row'));
+    const row = homeMaster.querySelector('[data-setting="__homeCleanMode"]');
+    row.removeAttribute('data-setting');
+    row.dataset.homeMaster = 'true';
+    row.classList.toggle('active', allHidden);
+    row.setAttribute('aria-pressed', String(allHidden));
+  }
+
+  function renderHome() {
+    updateHomeMaster();
+    renderRows(document.querySelector('#homeActivityFeed'), [HOME_TOP[0]]);
+    renderRows(document.querySelector('#homePublishingColumn'), [HOME_TOP[1]]);
+    renderRows(document.querySelector('#homeOtherActivity'), [HOME_TOP[2]]);
+    renderRows(document.querySelector('#homeCommunity'), HOME_COMMUNITY);
+    document.querySelector('#homePromotion').replaceChildren(...HOME_PROMOTION.map(([key, label]) => settingChip(key, label)));
+    renderRows(document.querySelector('#homeOther'), HOME_OTHER);
+  }
+
+  function renderSubject() {
+    document.querySelector('#subjectRatingSetting').replaceChildren(
+      toggleRow('hideRating', '屏蔽评分')
+    );
+    const quick = document.querySelector('#subjectQuickSettings');
+    quick.replaceChildren(...SUBJECT_QUICK.map(([key, label]) => settingChip(key, label, 'quick-chip')));
+    document.querySelector('#subjectNavigationSettings').replaceChildren(
+      ...SUBJECT_NAV_ITEMS.map(([key, label]) => settingChip(key, label, 'nine-chip'))
+    );
+    renderSubjectLeftList();
+  }
+
+  function normalizedLeftOrder() {
+    const known = ['hideSubjectCatalogs', 'hideWhoWatching', ...subjectFields.map((field) => `subjectLeftHide_${field.key}`)];
+    const stored = Array.isArray(current.subjectLeftOrder) ? current.subjectLeftOrder : [];
+    const filtered = stored.filter((key, index) => known.includes(key) && stored.indexOf(key) === index);
+    return [...filtered, ...known.filter((key) => !filtered.includes(key))];
+  }
+
+  function renderSubjectLeftList() {
+    const query = String(subjectLeftSearch.value || '').trim().toLocaleLowerCase();
+    const order = normalizedLeftOrder();
+    const pinned = new Set(Array.isArray(current.subjectLeftPinned) ? current.subjectLeftPinned : []);
+    const fieldMap = new Map(subjectFields.map((field) => [`subjectLeftHide_${field.key}`, field]));
+    const specialMap = new Map([
+      ['hideSubjectCatalogs', { label: '推荐', detail: '原“推荐本条目的目录”；沿用现有隐藏规则。' }],
+      ['hideWhoWatching', { label: '谁在看', detail: '原“谁看 / 读 / 听 / 玩”；沿用现有隐藏规则。' }]
+    ]);
+    const sorted = order.sort((a, b) => Number(pinned.has(b)) - Number(pinned.has(a)));
+    subjectLeftList.replaceChildren();
+
+    for (const key of sorted) {
+      const field = fieldMap.get(key);
+      const special = specialMap.get(key);
+      const labelText = field?.label || special?.label;
+      if (!labelText) continue;
+      if (query && !labelText.toLocaleLowerCase().includes(query) && !key.toLocaleLowerCase().includes(query)) continue;
+
+      const row = document.createElement('div');
+      row.className = 'subject-left-row';
+      row.dataset.leftKey = key;
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = `pin-button${pinned.has(key) ? ' active' : ''}`;
+      pin.title = pinned.has(key) ? '取消置顶' : '置顶';
+      pin.setAttribute('aria-label', pin.title);
+      pin.textContent = '⌖';
+      pin.addEventListener('click', () => {
+        const next = new Set(Array.isArray(current.subjectLeftPinned) ? current.subjectLeftPinned : []);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        void save({ subjectLeftPinned: [...next] }).then(renderSubjectLeftList);
+      });
+
+      const label = document.createElement('span');
+      label.className = 'left-row-label';
+      label.textContent = labelText;
+      if (special?.detail) label.title = special.detail;
+
+      const hide = settingChip(key, '', 'left-hide-button');
+      hide.setAttribute('aria-label', `屏蔽${labelText}`);
+      hide.title = `屏蔽${labelText}`;
+      hide.innerHTML = '<span aria-hidden="true"></span>';
+
+      const drag = document.createElement('button');
+      drag.type = 'button';
+      drag.className = 'drag-handle';
+      drag.title = '按住拖动排序';
+      drag.setAttribute('aria-label', '按住拖动排序');
+      drag.draggable = true;
+      drag.textContent = '☰';
+      drag.addEventListener('dragstart', (event) => {
+        draggedLeftKey = key;
+        row.classList.add('dragging');
+        event.dataTransfer?.setData('text/plain', key);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+      });
+      drag.addEventListener('dragend', () => {
+        draggedLeftKey = null;
+        row.classList.remove('dragging');
+        subjectLeftList.querySelectorAll('.subject-left-row').forEach((item) => item.classList.remove('drop-target'));
+      });
+      row.addEventListener('dragover', (event) => {
+        if (!draggedLeftKey || draggedLeftKey === key) return;
+        event.preventDefault();
+        row.classList.add('drop-target');
+      });
+      row.addEventListener('dragleave', () => row.classList.remove('drop-target'));
+      row.addEventListener('drop', (event) => {
+        event.preventDefault();
+        row.classList.remove('drop-target');
+        const from = draggedLeftKey || event.dataTransfer?.getData('text/plain');
+        if (!from || from === key) return;
+        const next = normalizedLeftOrder();
+        const fromIndex = next.indexOf(from);
+        const toIndex = next.indexOf(key);
+        if (fromIndex < 0 || toIndex < 0) return;
+        next.splice(fromIndex, 1);
+        next.splice(toIndex, 0, from);
+        draggedLeftKey = null;
+        void save({ subjectLeftOrder: next }).then(renderSubjectLeftList);
+      });
+
+      row.append(pin, label, hide, drag);
+      subjectLeftList.append(row);
+    }
+  }
+
+  function populateMasterState() {
+    enabledInput.checked = Boolean(current.enabled);
+    document.querySelectorAll('[data-setting]').forEach((button) => {
+      const selected = Boolean(current[button.dataset.setting]);
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.themeChoice === (current.theme || 'system'));
+    });
+    document.body.dataset.theme = current.theme || 'system';
+    updateDisabledState();
+  }
+
+  function updateDisabledState() {
+    const disabled = !current.enabled;
+    document.querySelectorAll('.app input, .app select').forEach((input) => {
+      if (input.id !== 'enabled' && input.id !== 'subjectLeftSearch') input.disabled = disabled;
+    });
+    document.querySelectorAll('.setting-chip, .status-chip, .toggle-row, .pin-button, .drag-handle, .theme-choice').forEach((button) => {
+      if (button.id !== 'resetDefaults') button.disabled = disabled;
+    });
+    document.querySelector('#resetDefaults').disabled = false;
+    enabledInput.disabled = false;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach((panel) => { panel.hidden = panel.id !== `tab-${name}`; });
+  }
+
+  function scheduleNumberSave(key, input, max = Number.MAX_SAFE_INTEGER) {
+    const value = Math.min(max, Math.max(0, Number(input.value) || 0));
+    input.value = String(value);
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void save({ [key]: value }), 220);
+  }
+
+  function renderAll() {
+    renderChannel(activeChannel);
+    renderHome();
+    renderSubject();
+    renderGeneral();
+    populateMasterState();
+    updateChannelHomeMaster();
+    updateHomeMaster();
+  }
+
+  function renderGeneral() {
+    renderRows(document.querySelector('#dockSettings'), DOCK_ITEMS);
+    const primary = document.querySelector('#navPrimarySettings');
+    const secondary = document.querySelector('#navSecondarySettings');
+    primary.replaceChildren(...NAV_PRIMARY.map(([key, label]) => settingChip(key, label, 'nav-chip')));
+    secondary.replaceChildren(...NAV_SECONDARY.map(([key, label]) => settingChip(key, label, 'nav-chip secondary-nav-chip')));
+    renderRows(document.querySelector('#footerSettings'), FOOTER_ITEMS);
+  }
+
+  document.querySelectorAll('.tab').forEach((tab) => tab.addEventListener('click', () => switchTab(tab.dataset.tab)));
+  enabledInput.addEventListener('change', () => void save({ enabled: enabledInput.checked }));
+
+  document.querySelector('.app').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-setting]');
+    if (!button || button.disabled) return;
+    const key = button.dataset.setting;
+    void save({ [key]: !Boolean(current[key]) });
+  });
+
+  channelTypeInput.addEventListener('change', () => renderChannel(channelTypeInput.value));
+  minScoreInput.addEventListener('change', () => scheduleNumberSave(channelKey(activeChannel, 'minScore'), minScoreInput, 10));
+  minCountInput.addEventListener('change', () => scheduleNumberSave(channelKey(activeChannel, 'minRatingCount'), minCountInput));
+
+  channelHomeMaster.addEventListener('click', () => {
+    if (!current.enabled) return;
+    const key = channelKey(activeChannel, 'onlyCategories');
+    void save({ [key]: !Boolean(current[key]) });
+  });
+
+  document.querySelector('#homeMaster').addEventListener('click', (event) => {
+    const master = event.target.closest('[data-home-master="true"]');
+    if (!master || !current.enabled) return;
+    const allHidden = HOME_ALL_KEYS.every((key) => Boolean(current[key]));
+    void save(Object.fromEntries(HOME_ALL_KEYS.map((key) => [key, !allHidden])));
+  });
+
+  subjectLeftSearch.addEventListener('input', renderSubjectLeftList);
+
+  document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+    button.addEventListener('click', () => void save({ theme: button.dataset.themeChoice }));
+  });
+
+  document.querySelector('#resetDefaults').addEventListener('click', async () => {
+    Object.keys(current).forEach((key) => delete current[key]);
+    Object.assign(current, structuredClone(defaults));
+    try {
+      await chrome.storage.sync.set(defaults);
+      renderAll();
+      showStatus('已恢复全部默认设置');
+    } catch {
+      showStatus('恢复失败，请检查扩展权限');
+    }
+  });
+
+  chrome.storage.sync.get(null).then((stored) => {
+    Object.assign(current, defaults, stored || {});
+    if (!Array.isArray(current.subjectLeftOrder)) current.subjectLeftOrder = [...defaults.subjectLeftOrder];
+    if (!Array.isArray(current.subjectLeftPinned)) current.subjectLeftPinned = [...defaults.subjectLeftPinned];
+    renderAll();
+  }).catch(() => {
+    renderAll();
+    showStatus('无法读取设置');
+  });
+})();

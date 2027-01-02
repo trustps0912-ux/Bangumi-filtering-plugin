@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bangumi 清爽计划</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body data-theme="dark">
+  <main class="app">
+    <header class="topbar">
+      <img class="brand-icon" src="../icons/icon48.png" alt="Bangumi">
+      <div class="brand-copy">
+        <div class="brand-title">Bangumi <span>清爽计划</span></div>
+        <div class="brand-subtitle">只保留你真正想看的内容</div>
+      </div>
+      <label class="master-switch" title="启用或停用全部过滤">
+        <input id="enabled" type="checkbox">
+        <span class="switch-track"></span>
+      </label>
+    </header>
+
+    <nav class="tabs" aria-label="设置分类">
+      <button class="tab active" type="button" data-tab="channel">条目</button>
+      <button class="tab" type="button" data-tab="home">主页</button>
+      <button class="tab" type="button" data-tab="subject">作品</button>
+    </nav>
+
+    <section id="tab-home" class="tab-panel" hidden>
+      <div class="section-heading">
+        <div>
+          <h1>主页净化</h1>
+          <p>主页右侧、动态区与全站页脚分别控制。</p>
+        </div>
+        <button id="reset" class="text-button" type="button">恢复默认</button>
+      </div>
+
+      <div class="group-label">主页右侧与推荐区域</div>
+      <div class="setting-list">
+        <label class="setting-row"><span><strong>社区年鉴</strong><small>年度统计与 Bangumi Wrapped</small></span><input type="checkbox" data-setting="homeHideYearbook"><i></i></label>
+        <label class="setting-row"><span><strong>小组话题</strong><small>主页右侧的小组动态与话题</small></span><input type="checkbox" data-setting="homeHideGroupTopics"><i></i></label>
+        <label class="setting-row"><span><strong>热门条目讨论</strong><small>热门条目下的讨论列表</small></span><input type="checkbox" data-setting="homeHideHotDiscussions"><i></i></label>
+        <label class="setting-row"><span><strong>每日放送</strong><small>当天与次日放送信息</small></span><input type="checkbox" data-setting="homeHideDailyBroadcast"><i></i></label>
+        <label class="setting-row"><span><strong>Sumomo Board</strong><small>社区公告与开发动态</small></span><input type="checkbox" data-setting="homeHideSumomoBoard"><i></i></label>
+        <label class="setting-row"><span><strong>超合金组件格纳库</strong><small>Super Gadget Garage 模块</small></span><input type="checkbox" data-setting="homeHideGadgetGarage"><i></i></label>
+        <label class="setting-row"><span><strong>Bangumi 官方客户端推广</strong><small>客户端广告与 App Store 下载区域</small></span><input type="checkbox" data-setting="homeHideOfficialClient"><i></i></label>
+        <label class="setting-row"><span><strong>其他主页右侧模块</strong><small>自动隐藏未单独列出的主页侧栏模块；默认关闭，避免误伤新增内容</small></span><input type="checkbox" data-setting="homeHideOtherSidebar"><i></i></label>
+      </div>
+
+      <div class="group-label">主页动态区域</div>
+      <div class="setting-list">
+        <label class="setting-row"><span><strong>动态 / 吐槽 / 收藏 / 进度 / 日志</strong><small>隐藏主页左下方的整块动态信息流</small></span><input type="checkbox" data-setting="homeHideActivityFeed"><i></i></label>
+      </div>
+
+      <div class="group-label">全站页脚（同步应用到所有页面）</div>
+      <div class="setting-list">
+        <label class="setting-row"><span><strong>关于我们</strong><small>关于我们、社区指导原则、版权声明等</small></span><input type="checkbox" data-setting="footerHideAbout"><i></i></label>
+        <label class="setting-row"><span><strong>获取帮助</strong><small>BBCode、站务论坛、开发与 BUG 追踪</small></span><input type="checkbox" data-setting="footerHideHelp"><i></i></label>
+        <label class="setting-row"><span><strong>特别推荐</strong><small>年鉴、TBA、Wiki 计划与客户端等</small></span><input type="checkbox" data-setting="footerHideRecommended"><i></i></label>
+        <label class="setting-row"><span><strong>更多</strong><small>开发者平台、目录、维基人、MAGI 等</small></span><input type="checkbox" data-setting="footerHideMore"><i></i></label>
+      </div>
+    </section>
+
+    <section id="tab-channel" class="tab-panel">
+      <div class="section-heading">
+        <div><h1>条目列表净化</h1><p>按动画、书籍、音乐、游戏和三次元分别设置，不会套用到单个作品主页。</p></div>
+      </div>
+
+      <div class="group-label">选择条目类别</div>
+      <select id="channelType" class="channel-select">
+        <option value="anime">动画</option>
+        <option value="book">书籍</option>
+        <option value="music">音乐</option>
+        <option value="game">游戏</option>
+        <option value="real">三次元</option>
+      </select>
+
+      <details class="accordion" open>
+        <summary>频道内容模块</summary>
+        <p class="accordion-hint">只影响当前选择的频道；不同频道使用各自实际的模块名称。</p>
+        <div id="channelModuleSettings" class="setting-list generated-list"></div>
+      </details>
+
+      <details class="accordion">
+        <summary>分类、来源、类型、时间与标签</summary>
+        <p class="accordion-hint">将频道右侧的浏览筛选区分开控制。</p>
+        <div id="channelFilterSettings" class="setting-list generated-list"></div>
+      </details>
+
+      <details class="accordion">
+        <summary>当前频道的条目质量门槛</summary>
+        <p class="accordion-hint">只过滤此频道列表里的作品卡片。API 数据缺失时保留作品，不会误隐藏。</p>
+        <div class="filter-card">
+          <label for="channelMinScore"><strong>最低评分</strong><span>低于此分数的条目会被隐藏</span></label>
+          <div class="number-input"><input id="channelMinScore" type="number" min="0" max="10" step="0.1"><b>/ 10</b></div>
+          <small class="hint">0 表示不按评分过滤。</small>
+        </div>
+        <div class="filter-card">
+          <label for="channelMinRatingCount"><strong>最低评分人数</strong><span>过滤评分人数不足的条目</span></label>
+          <div class="number-input"><input id="channelMinRatingCount" type="number" min="0" step="1"><b>人</b></div>
+          <small class="hint">0 表示不按评分人数过滤。</small>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>次级导航栏：单独隐藏入口</summary>
+        <p class="accordion-hint">不会整体关闭导航栏；每个入口独立开关。</p>
+        <div class="setting-list">
+          <label class="setting-row"><span><strong>动画</strong><small>顶部动画频道入口</small></span><input type="checkbox" data-setting="navHideAnime"><i></i></label>
+          <label class="setting-row"><span><strong>书籍</strong><small>顶部书籍频道入口</small></span><input type="checkbox" data-setting="navHideBook"><i></i></label>
+          <label class="setting-row"><span><strong>音乐</strong><small>顶部音乐频道入口</small></span><input type="checkbox" data-setting="navHideMusic"><i></i></label>
+          <label class="setting-row"><span><strong>游戏</strong><small>顶部游戏频道入口</small></span><input type="checkbox" data-setting="navHideGame"><i></i></label>
+          <label class="setting-row"><span><strong>三次元</strong><small>顶部三次元频道入口</small></span><input type="checkbox" data-setting="navHideReal"><i></i></label>
+          <label class="setting-row"><span><strong>人物</strong><small>顶部人物入口</small></span><input type="checkbox" data-setting="navHidePeople"><i></i></label>
+          <label class="setting-row"><span><strong>超展开</strong><small>顶部超展开入口</small></span><input type="checkbox" data-setting="navHideRakuen"><i></i></label>
+          <label class="setting-row"><span><strong>小组</strong><small>顶部小组入口</small></span><input type="checkbox" data-setting="navHideGroup"><i></i></label>
+          <label class="setting-row"><span><strong>探索</strong><small>顶部探索入口</small></span><input type="checkbox" data-setting="navHideExplore"><i></i></label>
+        </div>
+      </details>
+    </section>
+
+    <section id="tab-subject" class="tab-panel" hidden>
+      <div class="section-heading">
+        <div><h1>作品主页</h1><p>只处理单个作品主页，不会影响动画、书籍等频道列表。</p></div>
+      </div>
+
+      <div class="group-label">隐藏公开社区模块</div>
+      <div class="setting-list">
+        <label class="setting-row"><span><strong>讨论版</strong><small>作品讨论话题与列表</small></span><input type="checkbox" data-setting="hideDiscussion"><i></i></label>
+        <label class="setting-row"><span><strong>吐槽箱</strong><small>用户吐槽和短评</small></span><input type="checkbox" data-setting="hideComments"><i></i></label>
+        <label class="setting-row"><span><strong>公开评分信息</strong><small>作品平均分、评分人数和评分分布图</small></span><input type="checkbox" data-setting="hideRating"><i></i></label>
+        <label class="setting-row"><span><strong>评论 / 长评</strong><small>用户评论、长评与评测内容</small></span><input type="checkbox" data-setting="hideReviews"><i></i></label>
+        <label class="setting-row"><span><strong>相关推荐</strong><small>相似作品与推荐列表</small></span><input type="checkbox" data-setting="hideRecommendations"><i></i></label>
+      </div>
+
+      <div class="notice">
+        <strong>个人标记保护</strong>
+        <p>公开评分开关只针对作品平均分、评分人数和分布图。收藏盒里的「我的评价」、个人完成度、进度输入框、更新按钮和已看状态属于个人操作区，会被保留。</p>
+      </div>
+    </section>
+
+    <section class="appearance">
+      <div class="appearance-label">界面外观</div>
+      <div class="theme-switch" role="group" aria-label="外观模式">
+        <button type="button" data-theme-choice="dark" class="theme-choice active">夜间</button>
+        <button type="button" data-theme-choice="light" class="theme-choice">日间</button>
+        <button type="button" data-theme-choice="system" class="theme-choice">跟随系统</button>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>v0.2.0 · 设置即时保存</span>
+      <span class="status" id="status">设置已保存</span>
+    </footer>
+  </main>
+  <script src="../src/shared/defaults.js"></script>
+  <script src="../src/shared/module-rules.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

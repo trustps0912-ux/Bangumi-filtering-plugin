@@ -1,0 +1,5 @@
+[data-bangumi-clean-hidden="module"],
+[data-bangumi-clean-hidden="subject"] {
+  display: none !important;
+  visibility: hidden !important;
+}

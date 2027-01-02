@@ -1,0 +1,104 @@
+/* Extension-owned hides; setting changes remove the markers immediately. */
+[data-bgc-hidden="true"] { display: none !important; visibility: hidden !important; }
+
+/* First-paint guard. Context is marked at document_start before Bangumi inserts content. */
+html.bgc-boot .global_score,
+html.bgc-boot #global_score,
+html.bgc-boot .rateInfo:not(#interest_segs .rateInfo):not(#subjectPanelCollectBox .rateInfo),
+html.bgc-boot .ratingInfo:not(#interest_segs .ratingInfo):not(#subjectPanelCollectBox .ratingInfo),
+html.bgc-boot .subject_score,
+html.bgc-boot #subject_detail .rating_value,
+html.bgc-boot.bgc-kind-subject .ratingChart,
+html.bgc-boot.bgc-kind-subject .rating_chart,
+html.bgc-boot.bgc-kind-subject .scoreChart,
+html.bgc-boot.bgc-kind-subject .score_chart,
+html.bgc-boot.bgc-kind-subject .ratingDistribution,
+html.bgc-boot.bgc-kind-subject .rating_distribution,
+html.bgc-boot.bgc-kind-subject .ratingBars,
+html.bgc-boot.bgc-kind-subject .rating_bars,
+html.bgc-boot.bgc-kind-subject .rateGraph,
+html.bgc-boot.bgc-kind-subject .rate_graph,
+html.bgc-boot.bgc-kind-subject .scoreGraph,
+html.bgc-boot.bgc-kind-subject .score_graph,
+html.bgc-boot.bgc-kind-subject #rating_chart,
+html.bgc-boot.bgc-kind-subject #comment_list,
+html.bgc-boot.bgc-kind-subject #commentList,
+html.bgc-boot.bgc-kind-subject .comment_list,
+html.bgc-boot.bgc-kind-subject .commentList,
+html.bgc-boot.bgc-kind-subject #comment_box,
+html.bgc-boot.bgc-kind-subject #topic_list,
+html.bgc-boot.bgc-kind-subject #topicList,
+html.bgc-boot.bgc-kind-subject .topic_list,
+html.bgc-boot.bgc-kind-subject .topicList,
+html.bgc-boot.bgc-kind-subject #discussion,
+html.bgc-boot.bgc-kind-subject .discussion_list,
+html.bgc-boot.bgc-kind-subject #review_list,
+html.bgc-boot.bgc-kind-subject #reviews,
+html.bgc-boot.bgc-kind-subject .review_list,
+html.bgc-boot.bgc-kind-subject .reviewList,
+html.bgc-boot.bgc-kind-subject #subject_comments,
+html.bgc-boot.bgc-kind-subject #subject_board,
+html.bgc-boot.bgc-kind-subject #subject_reviews {
+  display: none !important; visibility: hidden !important;
+}
+
+/* Public rating histogram below personal stars/progress; personal form controls are untouched. */
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="chart"],
+html.bgc-boot.bgc-kind-subject #interest_segs [id*="chart"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="rateGraph"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="rate_graph"],
+html.bgc-boot.bgc-kind-subject #interest_segs .horizontalChart,
+html.bgc-boot.bgc-kind-subject #interest_segs canvas,
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="chart"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [id*="chart"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="rateGraph"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="rate_graph"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox .horizontalChart,
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox canvas { display: none !important; }
+
+/* Channel pages only: temporarily hide known noisy sections while sync settings load. */
+html.bgc-boot.bgc-kind-channel #columnA .rateInfo,
+html.bgc-boot.bgc-kind-channel #columnA .ratingInfo,
+html.bgc-boot.bgc-kind-channel #columnA .global_score,
+html.bgc-boot.bgc-kind-channel #columnA .rate_info,
+html.bgc-boot.bgc-kind-channel #columnA .focus,
+html.bgc-boot.bgc-kind-channel #columnA .focusList,
+html.bgc-boot.bgc-kind-channel #columnA .focus_list,
+html.bgc-boot.bgc-kind-channel .featured_subjects,
+html.bgc-boot.bgc-kind-channel #columnA .blog_list,
+html.bgc-boot.bgc-kind-channel #columnA .blogList,
+html.bgc-boot.bgc-kind-channel #columnA .channel_blog_list,
+html.bgc-boot.bgc-kind-channel #columnA .friends,
+html.bgc-boot.bgc-kind-channel #columnA .friendList,
+html.bgc-boot.bgc-kind-channel #columnA .friends_recent_subjects,
+html.bgc-boot.bgc-kind-channel #columnA .topic_list,
+html.bgc-boot.bgc-kind-channel #columnA .discussion_list,
+html.bgc-boot.bgc-kind-channel #columnA .latest_discussions,
+html.bgc-boot.bgc-kind-channel #columnA .daily_broadcast { display: none !important; }
+
+/* Homepage right column only: JS re-evaluates module settings before releasing the guard. */
+html.bgc-boot.bgc-kind-home #columnB .sideBlock,
+html.bgc-boot.bgc-kind-home #columnB .sideblock,
+html.bgc-boot.bgc-kind-home #columnB .sidebar-module { display: none !important; }
+
+/* Page footer is globally configurable. Keep it visually quiet while preferences hydrate. */
+html.bgc-boot #footer .col, html.bgc-boot #footer .column,
+html.bgc-boot #footer .footer_column, html.bgc-boot #footer .footerColumn,
+html.bgc-boot footer .col, html.bgc-boot footer .column { visibility: hidden; }
+
+/* Extra early selectors for the public score histogram. These never target the
+   personal score editor or progress controls themselves. */
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #interest_segs [id*="histogram"],
+html.bgc-boot.bgc-kind-subject #interest_segs [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #interest_segs [id*="distribution"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="histogram"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [id*="histogram"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [class*="distribution"],
+html.bgc-boot.bgc-kind-subject #subjectPanelCollectBox [id*="distribution"] {
+  display: none !important;
+}
