@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202126">
-  <meta name="description" content="Bangumi 清爽计划：按照个人偏好整理 Bangumi 首页、作品列表、作品详情和导航菜单。">
+  <meta name="description" content="Bangumi 清爽计划 v0.2.17：按媒体类型和页面路径整理作品列表、频道首页、Bangumi 首页、作品详情与导航；个人收藏状态在保存成功后更新过滤。">
   <meta name="google-site-verification" content="8VAGICSMPr92zD-bVknIFNdlic1VR1xNODbZeVsO8hk" />
   <title>Bangumi 清爽计划</title>
   <link rel="stylesheet" href="site.css">
@@ -23,15 +23,16 @@
       <div class="hero-copy">
         <p class="eyebrow">浏览器扩展 · Chrome Manifest V3</p>
         <h1><span>让 Bangumi</span><em>只留下你想看的。</em></h1>
-        <p class="lead">根据个人偏好整理首页、作品列表、作品详情和导航菜单。各个页面板块分别设置显示规则，需要的内容保留，不需要的内容随时隐藏。</p>
+        <p class="lead">按媒体类型与页面路径分别整理作品列表、频道首页、Bangumi 首页、作品详情和导航。动画、书籍、音乐、游戏与三次元可独立设置；筛选只处理当前已加载的作品，不会自动加载下一页，也不会替你修改收藏、评分或观看进度。</p>
         <div class="hero-actions">
-          <a class="button primary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases" target="_blank" rel="noopener noreferrer">获取扩展</a>
+          <a class="button primary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases/tag/v0.2.17" target="_blank" rel="noopener noreferrer">下载 v0.2.17</a>
           <a class="button secondary" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noopener noreferrer">查看 GitHub</a>
         </div>
         <div class="hero-meta">
           <span>Chrome 111 及以上</span>
-          <span>按需启用</span>
-          <span>规则独立配置</span>
+          <span>当前版本 v0.2.17</span>
+          <span>页面规则独立配置</span>
+          <span>不修改个人收藏与评分</span>
         </div>
         <p class="independent-note">独立社区工具，与 Bangumi 官方无隶属、赞助或背书关系。</p>
       </div>
@@ -79,8 +80,8 @@
           <div class="details-content" id="details-panel" role="tabpanel" aria-labelledby="tab-list" tabindex="0">
             <p class="details-kicker">作品列表</p>
             <h3>筛选条目与评分信息</h3>
-            <p class="details-copy">针对不同作品列表，分别配置最低评分、评分人数及个人收藏状态等筛选条件。也可以选择是否显示条目卡片上的评分信息。</p>
-            <p class="details-copy">筛选规则按媒体分类独立保存。隐藏不符合条件的已加载条目，不会为了补齐列表而自动加载下一页。</p>
+            <p class="details-copy">动画、书籍、音乐、游戏与三次元的作品列表分别配置最低评分、评分人数、卡片评分显示和个人收藏状态过滤；不同媒体的设置互不覆盖。</p>
+            <p class="details-copy">列表过滤只作用于对应媒体的 /browser 作品列表，仅处理当前已加载条目，不会自动加载下一页补位。收藏状态的变更只有在 Bangumi 编辑表单保存成功后才立即更新过滤；取消、未保存或保存失败时不会提前隐藏作品。</p>
           </div>
         </div>
       </div>
@@ -172,8 +173,8 @@
           label: '作品列表',
           title: '筛选条目与评分信息',
           paragraphs: [
-            '针对动画、书籍、音乐、游戏和三次元作品列表，分别配置最低评分、评分人数及个人收藏状态等筛选条件。也可以选择是否显示条目卡片上的评分信息。',
-            '筛选规则按媒体分类独立保存。隐藏不符合条件的已加载条目，不会为了补齐列表而自动加载下一页。'
+            '动画、书籍、音乐、游戏与三次元的作品列表分别配置最低评分、评分人数、卡片评分显示和个人收藏状态过滤；不同媒体的设置互不覆盖。',
+            '列表过滤只作用于对应媒体的 /browser 作品列表，仅处理当前已加载条目，不会自动加载下一页补位。收藏状态的变更只有在 Bangumi 编辑表单保存成功后才立即更新过滤；取消、未保存或保存失败时不会提前隐藏作品。'
           ]
         },
         home: {
