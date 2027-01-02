@@ -1,9 +1,18 @@
-# Version archives
+# 版本归档
 
-When starting work on a new version, archive the previous active version first:
+此目录按 `archive/vX.Y.Z/` 保存逐版本只读源码快照。每个版本目录包含其当时的代码、配置、测试和发布资料。
 
-```bash
-node scripts/archive-current-version.mjs
-```
+## 当前已存在的历史快照
 
-Each `archive/vX.Y.Z/` folder is an immutable snapshot of that release, including its `ISSUES.md` issue history. Never modify an existing version archive to patch the active code.
+- `v0.1.0`
+- `v0.2.0`、`v0.2.1`、`v0.2.2`、`v0.2.3`、`v0.2.4`、`v0.2.5`、`v0.2.6`
+
+## 归档规则
+
+1. 唯一规范路径为 `archive/vX.Y.Z/`。
+2. 每个版本目录只读；不得在旧版本文件内修补当前功能。
+3. `v0.2.6/archive/vX.Y.Z/` 是历史版本的重复嵌套副本；对应版本已在本目录有规范位置，可移除嵌套副本以避免重复。
+4. 具有可验证版本标签的历史源码，应从对应 tag 建立快照；不得把某一个版本源码伪装成其他版本。
+5. 找不到可靠 tag / commit 的版本应标注“待恢复”，不能凭文件名、日期或相邻版本推断。
+6. 新版本归档前确认 manifest/package 版本、目标目录和 Git 标签一致。
+7. 归档脚本读取 manifest 版本；版本字段未校准时不要运行。
