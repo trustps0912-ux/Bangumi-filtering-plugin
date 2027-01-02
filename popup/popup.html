@@ -9,12 +9,12 @@
 <body data-theme="system">
   <main class="app">
     <header class="topbar">
-      <a class="brand-link" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noreferrer" title="打开 Bangumi 清爽计划 GitHub 项目">
+      <a class="brand-link" href="https://trustps0912-ux.github.io/Bangumi-filtering-plugin/" target="_blank" rel="noreferrer" title="打开 Bangumi 清爽计划官网">
         <img class="brand-icon" src="../icons/icon48.png" alt="Bangumi">
       </a>
       <div class="brand-copy">
-        <a class="brand-title" href="https://github.com/trustps0912-ux/Bangumi-filtering-plugin" target="_blank" rel="noreferrer">Bangumi <span>清爽计划</span></a>
-        <div class="brand-subtitle">只保留你真正想看的内容 · 点击标题打开 GitHub</div>
+        <a class="brand-title" href="https://trustps0912-ux.github.io/Bangumi-filtering-plugin/" target="_blank" rel="noreferrer">Bangumi <span>清爽计划</span></a>
+        <div class="brand-subtitle">只保留你真正想看的内容</div>
       </div>
       <div class="master-control">
         <label class="master-switch" title="启用或停用全部过滤">
@@ -47,7 +47,7 @@
       <details id="channel-list-accordion" class="accordion filter-works" open>
         <summary class="summary-with-hint">
           <span class="summary-title">作品列表</span>
-          <small class="summary-hint">仅作用于 /browser 作品列表。<br>隐藏项目不补位、不加载下一页。</small>
+          <small class="summary-hint">隐藏不补位，不自动加载下一页。</small>
         </summary>
         <div id="channelCardRating" class="setting-list"></div>
         <div class="threshold-grid">
@@ -75,7 +75,7 @@
       <details id="channel-home-accordion" class="accordion channel-home" open>
         <summary class="summary-with-hint">
           <span class="summary-title" id="channelHomeSummary">动画主页</span>
-          <small class="summary-hint">对应 Bangumi 的 /anime 频道主页。<br>不影响 /anime/browser 作品列表。</small>
+          <small class="summary-hint">只整理当前分类主页。</small>
         </summary>
         <div class="channel-view-mode-row" role="group" aria-label="频道主页显示模式">
           <button id="channelOnlyContent" class="toggle-row channel-mode-toggle" type="button" aria-pressed="false">
@@ -152,7 +152,7 @@
       <details id="subject-top-accordion" class="accordion subject-top-accordion" open>
         <summary class="summary-with-hint">
           <span class="summary-title">顶部屏蔽</span>
-          <small class="summary-hint">只控制作品页顶部的非概览菜单。<br>点亮即隐藏。</small>
+          <small class="summary-hint">点亮即隐藏。</small>
         </summary>
         <div id="subjectNavigationSettings" class="nine-grid"></div>
       </details>
