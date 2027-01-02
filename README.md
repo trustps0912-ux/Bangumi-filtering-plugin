@@ -2,10 +2,12 @@
 
 **最新正式发布版本：v0.2.17** · Chrome Manifest V3 · Chrome 111+
 
-Bangumi 清爽计划是一款用于整理 Bangumi 页面显示内容的 Chrome 浏览器扩展。动画、书籍、音乐、游戏与三次元作品列表分别设置筛选条件；Bangumi 首页、媒体频道首页、作品详情和通用导航也可独立整理。扩展只调整页面显示，不代替用户修改收藏、评分或观看进度。\n\n**v0.2.17 更新**：弹窗左上角图标、名称与副标题统一链接到项目官网；右下角入口改为 GitHub 仓库链接，并移除旧版本号和旧更改说明。个人收藏状态过滤以 Bangumi 收藏编辑表单保存成功为准：未保存、取消或保存失败时，不会提前隐藏作品。
+Bangumi 清爽计划是一款用于整理 Bangumi 页面显示内容的 Chrome 浏览器扩展。动画、书籍、音乐、游戏与三次元作品列表分别设置筛选条件；Bangumi 首页、媒体频道首页、作品详情和通用导航也可独立整理。扩展只调整页面显示，不代替用户修改收藏、评分或观看进度。
+
+**v0.2.17 更新**：弹窗左上角图标、名称与副标题统一链接到项目官网；右下角入口改为 GitHub 仓库链接，并移除旧版本号和旧更改说明。个人收藏状态过滤以 Bangumi 收藏编辑表单保存成功为准：未保存、取消或保存失败时，不会提前隐藏作品。
 
 [项目介绍网站](https://trustps0912-ux.github.io/Bangumi-filtering-plugin/) ·
-[下载 v0.2.15](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases/tag/v0.2.17) ·
+[下载 v0.2.17](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/releases/tag/v0.2.17) ·
 [隐私政策（中英文）](https://trustps0912-ux.github.io/Bangumi-filtering-plugin/privacy.html) ·
 [问题反馈](https://github.com/trustps0912-ux/Bangumi-filtering-plugin/issues)
 
@@ -61,7 +63,7 @@ npm test
 npm run build
 ```
 
-构建结果位于 `dist/（文件名依据 manifest.json 中的版本号生成）`。提交前应运行自动化测试并检查 ZIP 内容；自动化测试不能替代真实登录态 Chrome 实机验收。
+构建结果位于 `dist/`，具体压缩包名称由当前版本配置决定。提交前应运行自动化测试并检查 ZIP 内容；自动化测试不能替代真实登录态 Chrome 实机验收。
 
 ## 项目结构
 
