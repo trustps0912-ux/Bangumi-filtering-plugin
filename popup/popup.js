@@ -446,12 +446,17 @@
   function getHoverMenuContentHeight(menu) {
     let height = 0;
     menu.sections.forEach((section, index) => {
+      // Each section after the first contributes a top border/padding and the flex-column gap.
       if (index > 0) height += 12;
-      if (section.title && section.title !== '单独入口') height += 17;
-      if (section.mode === 'single') height += section.items.length * 27;
-      else height += Math.ceil(section.items.length / 2) * 29;
+      if (section.mode === 'single') {
+        height += section.items.length * 32;
+      } else {
+        const chipRows = Math.ceil(section.items.length / 2);
+        height += chipRows * 29 + Math.max(0, chipRows - 1) * 4;
+        if (section.title && section.title !== '单独入口') height += 21;
+      }
     });
-    return height + 12;
+    return height + 8;
   }
 
   function setFixedHoverPanelHeight() {

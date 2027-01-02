@@ -421,15 +421,38 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .dock-settings-row .toggle-row { min-height: 31px; }
 
 
-/* v0.2.12: compact accordion headers; title and hint text are consistently left-aligned. */
+/* v0.2.15: align every accordion hint to the right without changing nested module descriptions. */
 .accordion { margin: 6px 0; }
 .accordion:not([open]) { padding-bottom: 3px; margin-top: 5px; margin-bottom: 5px; }
-.accordion > summary { justify-content: flex-start; min-height: 32px; padding: 5px 2px; gap: 9px; }
+.accordion > summary {
+  display: grid;
+  grid-template-columns: 9px max-content minmax(0, 1fr);
+  align-items: center;
+  justify-content: initial;
+  min-height: 32px;
+  padding: 5px 2px;
+  column-gap: 9px;
+}
 .accordion:not([open]) > summary { min-height: 29px; padding-top: 3px; padding-bottom: 3px; }
-.summary-with-hint { justify-content: flex-start; }
-.summary-title { flex: 0 0 auto; margin-right: auto; text-align: left; }
-.summary-hint { flex: 0 1 205px; margin-left: auto; text-align: left; }
-.filter-works > summary .summary-hint { flex-basis: 285px; text-align: left; }
+.accordion > summary::before { grid-column: 1; }
+.accordion > summary .summary-title {
+  grid-column: 2;
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  text-align: left;
+}
+.accordion > summary .summary-hint {
+  grid-column: 3;
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  justify-self: stretch;
+  text-align: right;
+}
 
 /* The hover-menu feature is a settings-only control under General > Top Navigation. */
 .hover-settings-block { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
@@ -437,11 +460,11 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 .hover-settings-heading h3 { margin: 0; color: var(--ink); font-size: 10px; font-weight: 760; text-align: left; }
 .hover-settings-heading small { color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }
 .hover-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.hover-panel { display: flex; flex-direction: column; min-width: 0; height: calc(var(--hover-panel-content-height, 300px) + 54px); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.hover-panel { display: flex; flex-direction: column; min-width: 0; min-height: calc(var(--hover-panel-content-height, 300px) + 54px); height: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 .hover-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex: 0 0 29px; min-height: 29px; margin-bottom: 6px; text-align: left; }
 .hover-panel-heading strong { flex: 0 1 auto; min-width: 0; color: var(--ink); font-size: 10px; text-align: left; }
 .hover-panel-heading select { flex: 0 0 88px; width: 88px; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-3); color: var(--ink); font-size: 9px; }
-.hover-panel-content { display: flex; flex: 0 0 var(--hover-panel-content-height, 300px); flex-direction: column; gap: 6px; min-height: 0; height: var(--hover-panel-content-height, 300px); overflow-y: auto; text-align: left; }
+.hover-panel-content { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; min-height: var(--hover-panel-content-height, 300px); height: auto; overflow: visible; text-align: left; }
 .hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); text-align: left; }
 .hover-setting-group:first-child { padding-top: 0; border-top: 0; }
 .hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }

@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.13');
+  assert.equal(packageJson.version, '0.2.15');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -350,7 +350,7 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(html, /<option value="anime">动画<\/option>/);
   assert.match(html, /<summary class="summary-with-hint">\s*<span class="summary-title">作品列表/);
   assert.match(read('popup/popup.js'), /屏蔽卡片评分/);
-  assert.match(html, /仅作用于 \/browser 作品列表。<br>隐藏项目不补位、不加载下一页。/);
+  assert.match(html, /隐藏不补位，不自动加载下一页。/);
   assert.match(html, /id="channelHomeMaster"/);
   assert.match(html, /id="channelOnlyContent"/);
   assert.match(html, /仅内容/);
@@ -809,4 +809,17 @@ test('user collection status parser accepts Bangumi paged response data', async 
   });
   assert.equal(response.available, true);
   assert.deepEqual(Array.from(response.idsByStatus['1']), [101, 202]);
+});
+
+test('v0.2.15 popup UI uses compact hints and naturally sized native hover-menu panels', () => {
+  const html = read('popup/popup.html');
+  const css = read('popup/popup.css');
+  assert.match(html, /trustps0912-ux\.github\.io\/Bangumi-filtering-plugin/);
+  assert.doesNotMatch(html, /仅作用于 \/browser 作品列表/);
+  assert.doesNotMatch(html, /只隐藏鼠标悬停后展开的原生子菜单项目/);
+  assert.doesNotMatch(html, /hover-panel-note/);
+  assert.match(css, /grid-template-columns: 9px max-content minmax\(0, 1fr\)/);
+  assert.match(css, /\.hover-panel \{[^}]*height: auto/);
+  assert.match(css, /\.hover-panel-content \{[^}]*height: auto; overflow: visible/);
+  assert.doesNotMatch(css, /\.hover-panel-content[^}]*overflow-y: auto/);
 });
