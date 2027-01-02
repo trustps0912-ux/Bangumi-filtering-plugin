@@ -810,3 +810,16 @@ test('user collection status parser accepts Bangumi paged response data', async 
   assert.equal(response.available, true);
   assert.deepEqual(Array.from(response.idsByStatus['1']), [101, 202]);
 });
+
+test('v0.2.15 popup UI uses compact hints and naturally sized native hover-menu panels', () => {
+  const html = read('popup/popup.html');
+  const css = read('popup/popup.css');
+  assert.match(html, /trustps0912-ux\.github\.io\/Bangumi-filtering-plugin/);
+  assert.doesNotMatch(html, /仅作用于 \/browser 作品列表/);
+  assert.doesNotMatch(html, /只隐藏鼠标悬停后展开的原生子菜单项目/);
+  assert.doesNotMatch(html, /hover-panel-note/);
+  assert.match(css, /grid-template-columns: 9px max-content minmax\(0, 1fr\)/);
+  assert.match(css, /\.hover-panel \{[^}]*height: auto/);
+  assert.match(css, /\.hover-panel-content \{[^}]*height: auto; overflow: visible/);
+  assert.doesNotMatch(css, /\.hover-panel-content[^}]*overflow-y: auto/);
+});
