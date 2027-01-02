@@ -17,7 +17,7 @@ function loadGlobalScript(path, name) {
 
 test('manifest and package versions stay in sync', () => {
   assert.equal(manifest.version, packageJson.version);
-  assert.equal(packageJson.version, '0.2.13');
+  assert.equal(packageJson.version, '0.2.15');
 });
 
 test('manifest is a Chrome Manifest V3 extension with document_start scripts', () => {
@@ -350,7 +350,7 @@ test('popup reflects the redesigned channel, home, subject and general settings'
   assert.match(html, /<option value="anime">动画<\/option>/);
   assert.match(html, /<summary class="summary-with-hint">\s*<span class="summary-title">作品列表/);
   assert.match(read('popup/popup.js'), /屏蔽卡片评分/);
-  assert.match(html, /仅作用于 \/browser 作品列表。<br>隐藏项目不补位、不加载下一页。/);
+  assert.match(html, /隐藏不补位，不自动加载下一页。/);
   assert.match(html, /id="channelHomeMaster"/);
   assert.match(html, /id="channelOnlyContent"/);
   assert.match(html, /仅内容/);
