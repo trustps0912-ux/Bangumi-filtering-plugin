@@ -45,9 +45,9 @@ body[data-theme="light"] {
 * { box-sizing: border-box; }
 body {
   width: 430px;
-  min-height: 580px;
-  max-height: 760px;
-  overflow-y: auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: hidden;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -433,15 +433,12 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
 
 /* The hover-menu feature is a settings-only control under General > Top Navigation. */
 .hover-settings-block { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
-.hover-settings-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 1px 7px; text-align: left; }
-.hover-settings-heading h3 { margin: 0; color: var(--ink); font-size: 10px; font-weight: 760; text-align: left; }
-.hover-settings-heading small { color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }
 .hover-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.hover-panel { display: flex; flex-direction: column; min-width: 0; height: calc(var(--hover-panel-content-height, 300px) + 54px); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.hover-panel { display: flex; flex-direction: column; min-width: 0; height: auto; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 .hover-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex: 0 0 29px; min-height: 29px; margin-bottom: 6px; text-align: left; }
 .hover-panel-heading strong { flex: 0 1 auto; min-width: 0; color: var(--ink); font-size: 10px; text-align: left; }
 .hover-panel-heading select { flex: 0 0 88px; width: 88px; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-3); color: var(--ink); font-size: 9px; }
-.hover-panel-content { display: flex; flex: 0 0 var(--hover-panel-content-height, 300px); flex-direction: column; gap: 6px; min-height: 0; height: var(--hover-panel-content-height, 300px); overflow-y: auto; text-align: left; }
+.hover-panel-content { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; min-height: 0; height: auto; overflow: visible; text-align: left; }
 .hover-setting-group { min-width: 0; padding-top: 5px; border-top: 1px solid var(--line); text-align: left; }
 .hover-setting-group:first-child { padding-top: 0; border-top: 0; }
 .hover-group-title { margin: 0 0 4px; color: var(--muted); font-size: 9px; font-weight: 700; text-align: left; }
@@ -449,4 +446,53 @@ h1 { margin: 0; font-size: 15px; font-weight: 800; }
    including the shared pink track, active background, spacing and label typography. */
 .hover-chip-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; justify-content: stretch; gap: 4px; }
 .hover-menu-chip { width: 100%; min-width: 0; min-height: 25px; justify-content: flex-start; padding: 4px 7px; border-radius: 7px; font-size: 9px; text-align: left; }
-.hover-panel-note { margin: 7px 2px 0; color: var(--muted); font-size: 9px; line-height: 1.35; text-align: left; }
+
+
+/* UI-only test refinements: content-sized popup and hover panels. */
+body {
+  min-height: 0;
+  max-height: none;
+  overflow-y: hidden;
+}
+.app { padding-bottom: 8px; }
+.summary-hint {
+  max-width: 220px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.filter-works > summary .summary-hint {
+  flex: 0 1 auto;
+  max-width: 220px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.hover-settings-block {
+  margin-top: 7px;
+  padding-top: 7px;
+}
+.hover-panels {
+  align-items: start;
+  gap: 8px;
+}
+.hover-panel {
+  height: auto;
+  align-self: start;
+}
+.hover-panel-content {
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+}
+.hover-setting-group {
+  flex: 0 0 auto;
+}
+.hover-panel-heading {
+  flex-basis: 27px;
+  min-height: 27px;
+  margin-bottom: 4px;
+}
+.hover-panel-note,
+.hover-settings-heading {
+  display: none !important;
+}
+.footer { margin-top: 9px; }
